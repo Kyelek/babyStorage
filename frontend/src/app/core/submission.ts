@@ -1,0 +1,40 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { signal } from '@angular/core';
+
+const MESSAGES: Record<string, string> = {
+  INVALID_DATA: 'Revisa los datos.',
+  INVALID_CODE: 'El código no es correcto o ha caducado.',
+  INVALID_CREDENTIALS: 'El usuario o la contraseña no son correctos.',
+  USERNAME_TAKEN: 'Ese usuario ya está cogido. Prueba con otro.',
+  TOO_MANY_ATTEMPTS: 'Demasiados intentos. Espera unos minutos.',
+  EMAIL_UNAVAILABLE: 'No hemos podido enviar el correo. Prueba más tarde.',
+};
+
+export function errorMessage(error: unknown): string {
+  const code = error instanceof HttpErrorResponse ? error.error?.error : undefined;
+  return MESSAGES[code] ?? 'No hemos podido conectar. Inténtalo de nuevo.';
+}
+
+/** El estado de un envío: ocupado, lento o con error. */
+export class Submission {
+  readonly busy = signal(false);
+  /** Render, en su plan gratuito, tarda en despertar. */
+  readonly slow = signal(false);
+  readonly error = signal('');
+
+  async run(action: () => Promise<unknown>): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    const timer = setTimeout(() => this.slow.set(true), 4000);
+    try {
+      await action();
+    } catch (error) {
+      this.error.set(errorMessage(error));
+    } finally {
+      clearTimeout(timer);
+      this.busy.set(false);
+      this.slow.set(false);
+    }
+  }
+}

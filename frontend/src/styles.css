@@ -1,0 +1,15 @@
+/* PrimeNG va entre la base de Tailwind y sus utilidades, para que estas puedan ajustarlo. */
+@layer tailwind-base, primeng, tailwind-utilities;
+
+@layer tailwind-base {
+  @tailwind base;
+}
+
+@layer tailwind-utilities {
+  @tailwind components;
+  @tailwind utilities;
+}
+
+body {
+  @apply m-0 bg-crema font-sans text-tinta;
+}

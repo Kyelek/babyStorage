@@ -1,7 +1,7 @@
 # Inventario de Bebé
 
 Aplicación para llevar el inventario de las cosas del bebé, compartido entre varias cuentas.
-API en Kotlin/Ktor (`backend/`) con PostgreSQL. El frontend en Angular está pendiente.
+API en Kotlin/Ktor (`backend/`) con PostgreSQL. Web en Angular (`frontend/`).
 
 ## Arrancar en local
 
@@ -13,6 +13,18 @@ Necesita Java 21 y la variable `JAVA_HOME`. No necesita Docker.
 
 - API: http://localhost:8080/health/db
 - Base de datos: `localhost:5433`, base `postgres`, usuario `postgres`, contraseña `postgres`
+
+## Web
+
+Con el backend arrancado:
+
+```powershell
+cd frontend
+npm install
+npm start
+```
+
+Abre http://localhost:4200. Al registrarte, el código sale en la terminal del backend.
 
 ## Pruebas
 
