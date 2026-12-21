@@ -18,6 +18,8 @@ fun main() {
     val postgres = EmbeddedPostgres.builder()
         .setDataDirectory(File(".local-db"))
         .setCleanDataDirectory(false)
+        // Fixed, so a database client keeps working after restarts
+        .setPort(5433)
         .start()
     Runtime.getRuntime().addShutdownHook(Thread { postgres.close() })
 
