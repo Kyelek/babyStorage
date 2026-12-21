@@ -1,7 +1,7 @@
 import { Component, input } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 
-export type Icon = 'user' | 'mail' | 'lock';
+export type Icon = 'user' | 'mail' | 'lock' | 'calendar';
 
 /** Un campo redondeado con su icono y su error. */
 @Component({
@@ -13,6 +13,7 @@ export type Icon = 'user' | 'mail' | 'lock';
         @switch (icon()) {
           @case ('user') { <circle cx="12" cy="8" r="4" /><path d="M4 21c0-5 4-7 8-7s8 2 8 7z" /> }
           @case ('mail') { <rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 7 9-7" fill="none" /> }
+          @case ('calendar') { <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" fill="none" /> }
           @case ('lock') { <rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" /> }
         }
       </svg>

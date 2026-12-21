@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
 import { PENDING_KEY, SessionStore } from './core/session.store';
 import { RegisterPage } from './auth/register.page';
+import { todayIso } from './core/dates';
 
 const ana = { id: 1, username: 'Ana', role: 'USER', plan: 'FREE' } as const;
 const tick = () => new Promise((resolve) => setTimeout(resolve));
@@ -47,12 +48,35 @@ describe('acceso', () => {
     expect(TestBed.inject(Router).url).toBe('/entrar');
   });
 
-  it('con sesión, se salta el registro y saluda', async () => {
-    const harness = await open('/registro', true);
+  it('con sesión y bebé, va al inicio de antes de nacer', async () => {
+    const opening = open('/registro', true);
+    (await pending('/api/baby')).flush({ name: null, sex: 'UNKNOWN', born: false, dueDate: '2099-01-01', birthDate: null });
+    const harness = await opening;
     await harness.fixture.whenStable();
 
     expect(TestBed.inject(Router).url).toBe('/inicio');
-    expect(harness.routeNativeElement?.textContent).toContain('Hola, Ana');
+    expect(harness.routeNativeElement?.textContent).toContain('Faltan');
+    expect(harness.routeNativeElement?.textContent).toContain('¡Ya ha nacido!');
+  });
+
+  it('con sesión y sin bebé, pide sus datos primero', async () => {
+    const opening = open('/inicio', true);
+    (await pending('/api/baby')).flush({ error: 'BABY_NOT_FOUND' }, { status: 404, statusText: 'Not Found' });
+    const harness = await opening;
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/bebe');
+    expect(harness.routeNativeElement?.textContent).toContain('Háblanos de tu bebé');
+  });
+
+  it('con el bebé nacido, enseña su edad', async () => {
+    const opening = open('/inicio', true);
+    (await pending('/api/baby')).flush({ name: 'Leo', sex: 'BOY', born: true, dueDate: null, birthDate: todayIso() });
+    const harness = await opening;
+    await harness.fixture.whenStable();
+
+    expect(harness.routeNativeElement?.textContent).toContain('Hoy');
+    expect(harness.routeNativeElement?.textContent).toContain('Todavía no ha nacido');
   });
 
   it('no registra sin aceptar los términos', async () => {

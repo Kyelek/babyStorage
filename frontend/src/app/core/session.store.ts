@@ -30,17 +30,21 @@ export const SessionStore = signalStore(
   withState<{ account: Account | null; checked: boolean }>({ account: null, checked: false }),
   withMethods((store, http = inject(HttpClient)) => {
     const signIn = (account: Account | null) => patchState(store, { account, checked: true });
+    // Varias pantallas o comprobaciones pueden preguntar a la vez: comparten la misma petición
+    let asking: Promise<void> | null = null;
 
     return {
       /** Pregunta al servidor una sola vez si ya había una sesión. */
       async load(): Promise<Account | null> {
         if (!store.checked()) {
-          try {
-            signIn(await firstValueFrom(http.get<Account>('/api/me')));
-          } catch (error) {
-            // Un 401 es definitivo. Sin servidor, se volverá a preguntar en la siguiente pantalla.
-            if (error instanceof HttpErrorResponse && error.status === 401) signIn(null);
-          }
+          asking ??= firstValueFrom(http.get<Account>('/api/me')).then(
+            (account) => signIn(account),
+            (error) => {
+              // Un 401 es definitivo. Sin servidor, se volverá a preguntar en la siguiente pantalla.
+              if (error instanceof HttpErrorResponse && error.status === 401) signIn(null);
+            },
+          ).finally(() => (asking = null));
+          await asking;
         }
         return store.account();
       },

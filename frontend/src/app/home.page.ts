@@ -1,34 +1,172 @@
-import { Component, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { BabyStore } from './core/baby.store';
+import { ageText, daysBetween, todayIso, untilText } from './core/dates';
 import { SessionStore } from './core/session.store';
 import { Submission } from './core/submission';
 
-/** Sitio del inventario, que todavía no está hecho. */
+type Tile = { label: string; icon: string; color: string; wide?: boolean };
+
+// Accesos del diseño. Todavía no tienen pantalla: avisan de que llegarán pronto.
+const TILES: Tile[] = [
+  { label: 'Tomas', icon: 'tomas', color: 'bg-[#f9dde1]' },
+  { label: 'Sueño', icon: 'sueno', color: 'bg-[#cfe2ee]' },
+  { label: 'Pañales', icon: 'panales', color: 'bg-[#fbeed8]' },
+  { label: 'Inventario', icon: 'inventario', color: 'bg-[#e6f0f7]' },
+  { label: 'Peso', icon: 'peso', color: 'bg-[#f4e1e6]' },
+  { label: 'Citas del médico', icon: 'citas', color: 'bg-[#d9e9f4]' },
+  { label: 'Más', icon: 'mas', color: 'bg-[#fbdfe2]', wide: true },
+];
+
 @Component({
   selector: 'app-home',
-  imports: [ButtonModule],
+  imports: [RouterLink],
   template: `
-    <main class="mx-auto flex min-h-dvh max-w-[390px] flex-col items-center justify-center gap-4 p-4 text-center">
-      <img src="bebe.png" alt="" width="250" height="181" class="h-auto w-[250px] max-w-full">
-      <h1 class="font-titulo text-3xl font-extrabold text-rosa-fuerte">Hola, {{ session.account()?.username }}</h1>
-      <p>Aquí estará pronto tu inventario.</p>
-      <p-button label="Salir" styleClass="!rounded-full !px-8 !font-bold !text-white" [loading]="submission.busy()" (onClick)="logout()" />
-      @if (submission.error()) {
-        <p role="alert" class="text-sm text-red-700">{{ submission.error() }}</p>
+    <header class="sticky top-0 z-10 border-b border-[#f4d3d6] bg-white">
+      <div class="mx-auto flex h-[60px] max-w-[640px] items-center gap-3 px-3">
+        <button type="button" (click)="menu.set(!menu())" [attr.aria-expanded]="menu()" aria-label="Menú"
+          class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#e6f0f7]">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f2a33" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
+        <span class="font-titulo text-2xl font-extrabold text-[#b5616e]">Mi bebé y yo</span>
+      </div>
+      @if (menu()) {
+        <nav class="mx-auto max-w-[640px] px-3 pb-3">
+          <div class="flex flex-col overflow-hidden rounded-2xl border border-[#f4d3d6] bg-white">
+            <p class="px-4 pt-3 text-sm text-[#5f5866]">Hola, {{ session.account()?.username }}</p>
+            <a routerLink="/bebe" class="flex min-h-12 items-center px-4 font-semibold">Datos del bebé</a>
+            <button type="button" (click)="logout()" class="flex min-h-12 items-center px-4 text-left font-semibold text-[#8a4a58]">Salir</button>
+          </div>
+        </nav>
+      }
+    </header>
+
+    <main class="mx-auto flex max-w-[640px] flex-col gap-3 px-4 py-4">
+      @if (baby(); as b) {
+        <section class="flex items-center gap-3 rounded-[24px] border-[5px] border-azul bg-white p-3 shadow-[inset_0_0_0_4px_#f8dcdf]">
+          <img src="bebe.png" alt="" width="120" height="87" class="h-auto w-[34%] max-w-[150px] shrink-0">
+          <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+            @if (b.born) {
+              <h1 class="font-titulo text-[32px] font-extrabold leading-tight text-[#8a4a58]">{{ age() }}</h1>
+              <label class="flex flex-col gap-1 text-sm">Nació el
+                <input type="date" [value]="b.birthDate" [max]="today" (change)="setBirthDate($event)" class="min-h-11 w-full rounded-xl border-2 border-azul bg-white px-3 text-base">
+              </label>
+              <button type="button" (click)="notBornYet()" [disabled]="submission.busy()" class="min-h-11 text-left font-bold text-azul-texto">Todavía no ha nacido</button>
+            } @else {
+              <h1 class="font-titulo text-[22px] font-extrabold leading-tight">{{ until() }}</h1>
+              <label class="flex flex-col gap-1 text-sm">Fecha esperada
+                <input type="date" [value]="b.dueDate" (change)="setDueDate($event)" class="min-h-11 w-full rounded-xl border-2 border-azul bg-white px-3 text-base">
+              </label>
+              <button type="button" (click)="bornToday()" [disabled]="submission.busy()" class="mt-1 min-h-12 rounded-full bg-[#8a4a58] font-bold text-white disabled:opacity-60">¡Ya ha nacido!</button>
+            }
+          </div>
+        </section>
+        @if (submission.error()) {
+          <p role="alert" class="text-center text-sm text-red-700">{{ submission.error() }}</p>
+        }
+
+        <section aria-label="Accesos" class="grid grid-cols-4 gap-2">
+          @for (tile of tiles; track tile.label) {
+            <button type="button" (click)="soon.set(tile.label)"
+              class="flex min-h-[86px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-center text-sm font-bold leading-tight {{ tile.color }}"
+              [class.col-span-2]="tile.wide">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2f2a33" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                @switch (tile.icon) {
+                  @case ('tomas') { <path d="M10 2h4M10.5 2v3M13.5 2v3M9 7.5A2.5 2.5 0 0 1 11.5 5h1A2.5 2.5 0 0 1 15 7.5V20a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z" /><path d="M9 12h3M9 15.5h3" /> }
+                  @case ('sueno') { <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" /><path d="M15 3h4l-4 4h4" /> }
+                  @case ('panales') { <path d="M3 7h18v3a9 9 0 0 1-18 0z" /><path d="M8 12.5a4 4 0 0 0 8 0" /> }
+                  @case ('inventario') { <rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" /> }
+                  @case ('peso') { <rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8.5 10a4 4 0 0 1 7 0M12 10l1.5-2" /> }
+                  @case ('citas') { <rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M12 10.5v6M9 13.5h6" /> }
+                  @case ('mas') { <rect x="4" y="4" width="6.5" height="6.5" rx="1" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1" /> }
+                }
+              </svg>
+              {{ tile.label }}
+            </button>
+          }
+        </section>
+        @if (soon()) {
+          <p role="status" class="text-center text-sm text-azul-texto">{{ soon() }} estará disponible muy pronto.</p>
+        }
+
+        <section class="rounded-[20px] border border-[#f4d3d6] bg-white p-4">
+          <h2 class="font-titulo text-xl font-extrabold">Hoy</h2>
+          <dl class="mt-2 grid grid-cols-3 text-center">
+            <div><dt class="text-sm text-[#5f5866]">Tomas</dt><dd class="text-lg font-bold">0</dd></div>
+            <div><dt class="text-sm text-[#5f5866]">Sueño</dt><dd class="text-lg font-bold">0 min</dd></div>
+            <div><dt class="text-sm text-[#5f5866]">Pañales</dt><dd class="text-lg font-bold">0</dd></div>
+          </dl>
+        </section>
+
+        <section class="rounded-[20px] border border-[#f4d3d6] bg-white p-4">
+          <h2 class="font-titulo text-xl font-extrabold">Actividad</h2>
+          <p class="mt-2 text-[#5f5866]">Todavía no has apuntado nada.</p>
+        </section>
+      } @else {
+        <section class="rounded-[20px] border border-[#f4d3d6] bg-white p-4 text-center">
+          <p role="alert">No hemos podido cargar los datos del bebé.</p>
+          <button type="button" (click)="reload()" class="mt-2 min-h-11 font-bold text-azul-texto">Reintentar</button>
+        </section>
       }
     </main>
   `,
 })
-export class HomePage {
+export class HomePage implements OnInit {
   protected readonly session = inject(SessionStore);
+  private readonly babies = inject(BabyStore);
   private readonly router = inject(Router);
   protected readonly submission = new Submission();
+  protected readonly tiles = TILES;
+  protected readonly menu = signal(false);
+  protected readonly soon = signal('');
+  protected readonly today = todayIso();
+
+  protected readonly baby = this.babies.baby;
+  protected readonly until = computed(() => untilText(this.baby()?.dueDate ?? this.today, this.today));
+  protected readonly age = computed(() => ageText(this.baby()?.birthDate ?? this.today, this.today));
+
+  ngOnInit(): void {
+    if (!this.baby()) void this.reload();
+  }
+
+  async reload(): Promise<void> {
+    await this.submission.run(async () => {
+      if (!(await this.babies.load())) await this.router.navigateByUrl('/bebe');
+    });
+  }
+
+  bornToday(): Promise<void> {
+    return this.update({ born: true, birthDate: this.today });
+  }
+
+  /** Vuelve a "esperando". Si la fecha prevista ya no vale, se propone hoy y se puede cambiar. */
+  notBornYet(): Promise<void> {
+    const due = this.baby()?.dueDate;
+    const valid = due && daysBetween(this.today, due) >= -60;
+    return this.update({ born: false, birthDate: null, dueDate: valid ? due : this.today });
+  }
+
+  setDueDate(event: Event): Promise<void> {
+    const value = (event.target as HTMLInputElement).value;
+    return value ? this.update({ dueDate: value }) : Promise.resolve();
+  }
+
+  setBirthDate(event: Event): Promise<void> {
+    const value = (event.target as HTMLInputElement).value;
+    return value ? this.update({ birthDate: value }) : Promise.resolve();
+  }
 
   async logout(): Promise<void> {
     await this.submission.run(async () => {
       await this.session.logout();
+      this.babies.clear();
       await this.router.navigateByUrl('/entrar');
     });
+  }
+
+  private async update(changes: Partial<{ born: boolean; dueDate: string | null; birthDate: string | null }>): Promise<void> {
+    const current = this.baby();
+    if (!current) return;
+    await this.submission.run(() => this.babies.save({ ...current, ...changes }));
   }
 }

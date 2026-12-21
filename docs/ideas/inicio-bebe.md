@@ -13,10 +13,10 @@ Tras entrar, si aún no hay datos del bebé se piden; después el inicio cambia 
 ## Cómo
 - Un bebé por inventario. El primer guardado crea el inventario de la cuenta.
 - Lo ven y editan todos los miembros del inventario (como mucho dos personas).
-- **Antes de nacer:** cuenta atrás hasta la fecha prevista, semana de embarazo y botón "¡Ya ha nacido!", que pide la fecha de nacimiento.
-- **Ya ha nacido:** su edad (días, semanas, meses o años).
+- **Antes de nacer:** días que faltan, fecha esperada editable y botón "¡Ya ha nacido!" (pone hoy como fecha de nacimiento, editable).
+- **Ya ha nacido:** su edad, fecha de nacimiento editable y "Todavía no ha nacido".
+- Debajo, los accesos (Tomas, Sueño, Pañales, Inventario, Peso, Citas del médico, Más), "Hoy" y "Actividad": de momento sin funcionalidad, avisan de que llegarán pronto.
 - Nacido o no lo marca la persona a mano. "Editar datos" permite cambiarlo todo.
-- Los colores siguen el sexo: rosa (niña), azul (niño) o los dos (aún no lo sabemos).
 
 ## Datos: contrato de la API
 | Ruta | Envía | Responde |

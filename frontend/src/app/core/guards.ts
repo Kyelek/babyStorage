@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { BabyStore } from './baby.store';
 import { Plan, SessionStore } from './session.store';
 
 // Estas comprobaciones solo eligen qué pantalla enseñar: quien protege los datos es el backend.
@@ -25,4 +26,18 @@ export const planGuard = (plan: Plan): CanActivateFn => async () => {
   const account = await inject(SessionStore).load();
   if (!account) return router.parseUrl('/entrar');
   return plan === 'FREE' || account.plan === plan ? true : router.parseUrl('/inicio');
+};
+
+/** El inicio necesita los datos del bebé: sin ellos, se piden primero. */
+export const babyGuard: CanActivateFn = async () => {
+  const router = inject(Router);
+  const babies = inject(BabyStore);
+  // Las comprobaciones de una ruta van a la vez: sin sesión no se pregunta por el bebé
+  if (!(await inject(SessionStore).load())) return router.parseUrl('/entrar');
+  try {
+    return (await babies.load()) ? true : router.parseUrl('/bebe');
+  } catch {
+    // Sin servidor: el inicio enseña el error y deja reintentar
+    return true;
+  }
 };

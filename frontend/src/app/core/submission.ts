@@ -8,6 +8,7 @@ const MESSAGES: Record<string, string> = {
   USERNAME_TAKEN: 'Ese usuario ya está cogido. Prueba con otro.',
   TOO_MANY_ATTEMPTS: 'Demasiados intentos. Espera unos minutos.',
   EMAIL_UNAVAILABLE: 'No hemos podido enviar el correo. Prueba más tarde.',
+  BABY_NOT_FOUND: 'Todavía no hay datos del bebé.',
 };
 
 export function errorMessage(error: unknown): string {
