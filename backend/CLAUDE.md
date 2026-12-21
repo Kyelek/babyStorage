@@ -5,6 +5,7 @@ Kotlin, Ktor, Exposed, Flyway y PostgreSQL (Java 21). Paquete `dev.inventario`, 
 ## Comandos (en `backend/`)
 
 - `./gradlew runLocal`: API en http://localhost:8080 con PostgreSQL embebido, datos en `backend/.local-db`
+- Base de datos local: `localhost:5433`, base `postgres`, usuario `postgres`, contraseña `postgres`
 - `./gradlew check`: tests y cobertura mínima del 80%
 
 ## Convenciones
