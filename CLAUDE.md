@@ -58,3 +58,7 @@ Reglas obligatorias:
 - **Correo de confirmación:** Brevo, mediante su API HTTP (no SMTP).
 - **Fotos:** Cloudinary.
 - **Inventario compartido:** varias cuentas pueden ver y editar el mismo inventario (p. ej. ambos padres).
+
+## 8. Diseño
+- Nombre visible de la aplicación: **Mi bebé y yo**.
+- Estilo pastel (crema, rosa y azul) como en `docs/design/referencia-registro.jpeg`. La primera pantalla es el registro.
