@@ -33,6 +33,24 @@ const listening = (port) =>
     socket.once('error', () => resolve(false));
   });
 
+/** En Windows, el PATH actual del sistema: una terminal abierta antes de instalar Docker no lo ve. */
+function refreshPath() {
+  if (!windows) return;
+  const read = (key) => {
+    try {
+      const out = execFileSync('reg', ['query', key, '/v', 'Path'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      return (out.match(/REG_\w+\s+(.*)/)?.[1] || '').trim();
+    } catch {
+      return '';
+    }
+  };
+  const expand = (text) => text.replace(/%([^%]+)%/g, (all, name) => process.env[name] ?? all);
+  const fresh = [read('HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment'), read('HKCU\\Environment')]
+    .map(expand).join(';');
+  const parts = [...new Set([...fresh.split(';'), ...(process.env.Path || '').split(';')].filter(Boolean))];
+  process.env.Path = parts.join(';');
+}
+
 /** 'listo', 'apagado' (instalado sin arrancar) o 'falta'. */
 function docker() {
   try {
@@ -110,6 +128,7 @@ async function main() {
   process.on('SIGTERM', () => stop());
   process.on('SIGBREAK', () => stop());
 
+  refreshPath();
   const env = { ...process.env };
   for (const name of ['JAVA_HOME', 'BREVO_API_KEY', 'BREVO_SENDER_EMAIL']) {
     const value = setting(name);

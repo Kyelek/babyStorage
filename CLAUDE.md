@@ -56,7 +56,7 @@ Reglas obligatorias:
 - Mantener los endpoints REST bien documentados y desacoplados para que el mismo backend sirva tanto para la web como para futuras apps móviles.
 
 ## 7. Decisiones tomadas (2026-12-21)
-- **Backend:** Kotlin + Ktor (Java 21), Exposed para consultas y Flyway para migraciones, siguiendo https://github.com/IamJosito/poke-game. PostgreSQL embebido en local y Docker en Render.
+- **Backend:** Kotlin + Ktor (Java 21), Exposed para consultas y Flyway para migraciones, siguiendo https://github.com/IamJosito/poke-game. PostgreSQL en Docker en local (embebido si no hay Docker) y la API en Docker en Render.
 - **Base de datos:** Neon.
 - **Correo de confirmación:** Brevo, mediante su API HTTP (no SMTP).
 - **Fotos:** Cloudinary.
