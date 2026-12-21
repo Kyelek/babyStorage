@@ -11,11 +11,12 @@ Todo a la vez (base de datos, API y web), desde la raíz:
 npm start
 ```
 
-Ctrl+C lo para. Con `npm start -- --sin-correo` los códigos de registro salen en la consola en vez de enviarse.
+Levanta PostgreSQL en Docker (`docker-compose.yml`), la API y la web. Ctrl+C lo para todo y conserva los datos.
+Los códigos de registro salen en la consola; con `npm start -- --con-correo` se envían con Brevo.
 
 Para arrancar solo la base de datos y la API:
 
-Necesita Java 21 y la variable `JAVA_HOME`. No necesita Docker.
+Necesita Java 21 (variable `JAVA_HOME`), Node 24 y Docker Desktop. Sin Docker usa una base de datos embebida.
 
 ```powershell
 .\startbbdd
@@ -34,7 +35,7 @@ npm install
 npm start
 ```
 
-Abre http://localhost:4200. Al registrarte, el código sale en la terminal del backend.
+Abre http://localhost:4200. Al registrarte, el código sale en la terminal.
 
 ## Pruebas
 

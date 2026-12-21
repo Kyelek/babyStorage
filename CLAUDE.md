@@ -63,6 +63,7 @@ Reglas obligatorias:
 - **Inventario compartido:** varias cuentas pueden ver y editar el mismo inventario (p. ej. ambos padres).
 - **Plan compartido:** quien paga puede añadir a otra persona a su plan; los cambios se ven al momento con WebSockets.
 - **Correo del usuario:** se guarda cifrado (más su HMAC) para poder enviar noticias, solo a quien lo acepte.
+- **Base de datos local en Docker** (`docker-compose.yml`, puerto 5433), como poke-game.
 - **Frontend sin SSR,** para poder envolverlo con Capacitor.
 
 ## 8. Diseño

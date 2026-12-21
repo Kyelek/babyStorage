@@ -1,4 +1,5 @@
-// `npm start`: base de datos, API y web en una sola consola. Ctrl+C lo para todo. Sin dependencias.
+// `npm start`: base de datos (Docker), API y web en una sola consola. Ctrl+C lo para todo. Sin dependencias.
+// Opciones: --con-correo envía los correos con Brevo; --sin-web arranca solo base de datos y API.
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs');
 const net = require('net');
@@ -32,8 +33,20 @@ const listening = (port) =>
     socket.once('error', () => resolve(false));
   });
 
+/** 'listo', 'apagado' (instalado sin arrancar) o 'falta'. */
+function docker() {
+  try {
+    execFileSync('docker', ['info'], { stdio: 'ignore', timeout: 30000 });
+    return 'listo';
+  } catch (error) {
+    return error.code === 'ENOENT' ? 'falta' : 'apagado';
+  }
+}
+
+const compose = (...args) => execFileSync('docker', ['compose', ...args], { cwd: ROOT, stdio: 'inherit' });
+
 /** PostgreSQL embebido puede quedarse abierto al parar la API. */
-function stopDatabase() {
+function stopEmbedded() {
   if (!fs.existsSync(path.join(DATA, 'postmaster.pid'))) return;
   const base = path.join(os.tmpdir(), 'embedded-pg');
   const pgCtl = (fs.existsSync(base) ? fs.readdirSync(base) : [])
@@ -49,6 +62,7 @@ function stopDatabase() {
 
 const children = [];
 let startedBackend = false;
+let startedContainer = false;
 let stopping = false;
 
 function stop(code = 0) {
@@ -64,7 +78,14 @@ function stop(code = 0) {
       // Ya había terminado
     }
   }
-  if (startedBackend) stopDatabase();
+  if (startedContainer) {
+    try {
+      // Se para, no se borra: los datos siguen ahí
+      compose('stop', 'db');
+    } catch {
+      // Docker ya no responde
+    }
+  } else if (startedBackend) stopEmbedded();
   process.exit(code);
 }
 
@@ -94,19 +115,31 @@ async function main() {
     const value = setting(name);
     if (value) env[name] = value;
   }
-  // `npm start -- --sin-correo`: los códigos salen en la consola en vez de enviarse
-  if (process.argv.includes('--sin-correo')) delete env.BREVO_API_KEY;
+  // Sin Brevo, los códigos de registro salen en esta consola
+  if (!process.argv.includes('--con-correo')) delete env.BREVO_API_KEY;
 
   if (await listening(8080)) {
     console.log('La API ya estaba en marcha en http://localhost:8080: se usa esa.');
   } else {
-    if (await listening(5433)) stopDatabase();
+    // Restos de una base embebida que se quedó abierta
+    stopEmbedded();
+    const state = docker();
+    if (state === 'apagado') throw new Error('Docker está instalado pero apagado: abre Docker Desktop y repite.');
+    if (state === 'listo') {
+      startedContainer = true;
+      compose('up', '-d', '--wait', 'db');
+      env.LOCAL_DATABASE_URL = 'jdbc:postgresql://localhost:5433/postgres';
+    } else {
+      console.log('AVISO: Docker no está instalado. Se usa la base de datos embebida (backend/.local-db).\n');
+    }
     const java = env.JAVA_HOME ? path.join(env.JAVA_HOME, 'bin', 'java') : 'java';
     startedBackend = true;
     run('api', java, ['-jar', path.join('gradle', 'wrapper', 'gradle-wrapper.jar'), 'runLocal', '--console=plain'], BACKEND, env);
   }
 
-  if (await listening(4200)) {
+  if (process.argv.includes('--sin-web')) {
+    // Solo base de datos y API
+  } else if (await listening(4200)) {
     console.log('La web ya estaba en marcha en http://localhost:4200: se usa esa.');
   } else {
     if (!fs.existsSync(path.join(FRONTEND, 'node_modules'))) {

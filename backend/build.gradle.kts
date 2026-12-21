@@ -48,6 +48,8 @@ tasks.register<JavaExec>("runLocal") {
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass = "dev.inventario.LocalServerKt"
     workingDir = projectDir
+    // Sin esto, las tildes de los correos salen rotas en la consola de Windows
+    jvmArgs("-Dstdout.encoding=UTF-8", "-Dstderr.encoding=UTF-8")
 }
 
 kover {

@@ -4,14 +4,15 @@ Kotlin, Ktor, Exposed, Flyway y PostgreSQL (Java 21). Paquete `dev.inventario`, 
 
 ## Comandos (en `backend/`)
 
-- `./gradlew runLocal`: API en http://localhost:8080 con PostgreSQL embebido, datos en `backend/.local-db`
+- `npm start` (raíz): PostgreSQL en Docker, API en http://localhost:8080 y web
+- `./gradlew runLocal`: la API sola; sin `LOCAL_DATABASE_URL` usa PostgreSQL embebido (`backend/.local-db`)
 - Base de datos local: `localhost:5433`, base `postgres`, usuario `postgres`, contraseña `postgres`
 - `./gradlew check`: tests y cobertura mínima del 80%
 
 ## Acceso y cuentas
 
 - El acceso se exige con `call.requireAccount(accounts, plan, role)`; no compruebes `plan` ni `role` por tu cuenta.
-- En local, sin `BREVO_API_KEY`, el código de registro sale en la terminal.
+- En local el código de registro sale en la terminal, salvo `npm start -- --con-correo`.
 - Premium a mano: `UPDATE users SET plan = 'PREMIUM' WHERE username = '...';`
 - El correo solo se guarda como HMAC y cifrado. No lo escribas en logs.
 

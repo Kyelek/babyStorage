@@ -1,0 +1,24 @@
+# La base de datos local. La levanta `npm start`; en producción la base está en Neon.
+name: mi-bebe-y-yo
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: postgres
+      # Solo para este ordenador: el puerto no se abre a la red
+      POSTGRES_PASSWORD: postgres
+    ports:
+      # El 5432 suele estar ocupado por un PostgreSQL instalado en Windows
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
