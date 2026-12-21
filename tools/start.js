@@ -1,0 +1,124 @@
+// `npm start`: base de datos, API y web en una sola consola. Ctrl+C lo para todo. Sin dependencias.
+const { spawn, execFileSync } = require('child_process');
+const fs = require('fs');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..');
+const BACKEND = path.join(ROOT, 'backend');
+const FRONTEND = path.join(ROOT, 'frontend');
+const DATA = path.join(BACKEND, '.local-db');
+const windows = process.platform === 'win32';
+
+/** La variable de la terminal o, en Windows, la del usuario aunque la terminal sea anterior. */
+function setting(name) {
+  if (windows) {
+    try {
+      const out = execFileSync('reg', ['query', 'HKCU\\Environment', '/v', name], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+      const value = out.match(/REG_\w+\s+(.*)/)?.[1].trim();
+      if (value) return value;
+    } catch {
+      // No está definida para el usuario
+    }
+  }
+  return process.env[name];
+}
+
+const listening = (port) =>
+  new Promise((resolve) => {
+    const socket = net.connect({ port, host: 'localhost' });
+    socket.once('connect', () => { socket.destroy(); resolve(true); });
+    socket.once('error', () => resolve(false));
+  });
+
+/** PostgreSQL embebido puede quedarse abierto al parar la API. */
+function stopDatabase() {
+  if (!fs.existsSync(path.join(DATA, 'postmaster.pid'))) return;
+  const base = path.join(os.tmpdir(), 'embedded-pg');
+  const pgCtl = (fs.existsSync(base) ? fs.readdirSync(base) : [])
+    .map((dir) => path.join(base, dir, 'bin', windows ? 'pg_ctl.exe' : 'pg_ctl'))
+    .find((file) => fs.existsSync(file));
+  if (!pgCtl) return;
+  try {
+    execFileSync(pgCtl, ['stop', '-D', DATA, '-m', 'fast'], { stdio: 'ignore' });
+  } catch {
+    // Ya estaba parado
+  }
+}
+
+const children = [];
+let startedBackend = false;
+let stopping = false;
+
+function stop(code = 0) {
+  if (stopping) return;
+  stopping = true;
+  for (const child of children) {
+    if (child.exitCode !== null) continue;
+    try {
+      // En Windows hay que cerrar también los procesos que cada uno ha abierto
+      if (windows) execFileSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
+      else child.kill('SIGINT');
+    } catch {
+      // Ya había terminado
+    }
+  }
+  if (startedBackend) stopDatabase();
+  process.exit(code);
+}
+
+/** Arranca un proceso y antepone su nombre a cada línea. */
+function run(name, command, args, cwd, env) {
+  const child = spawn(command, args, { cwd, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  for (const stream of [child.stdout, child.stderr]) {
+    let rest = '';
+    stream.setEncoding('utf8').on('data', (text) => {
+      const lines = (rest + text).split(/\r?\n/);
+      rest = lines.pop();
+      for (const line of lines) console.log(`[${name}] ${line}`);
+    });
+  }
+  child.on('error', (error) => { console.error(`[${name}] ${error.message}`); stop(1); });
+  child.on('exit', (code) => { if (!stopping) { console.error(`[${name}] se ha parado (código ${code})`); stop(1); } });
+  children.push(child);
+}
+
+async function main() {
+  process.on('SIGINT', () => stop());
+  process.on('SIGTERM', () => stop());
+  process.on('SIGBREAK', () => stop());
+
+  const env = { ...process.env };
+  for (const name of ['JAVA_HOME', 'BREVO_API_KEY', 'BREVO_SENDER_EMAIL']) {
+    const value = setting(name);
+    if (value) env[name] = value;
+  }
+  // `npm start -- --sin-correo`: los códigos salen en la consola en vez de enviarse
+  if (process.argv.includes('--sin-correo')) delete env.BREVO_API_KEY;
+
+  if (await listening(8080)) {
+    console.log('La API ya estaba en marcha en http://localhost:8080: se usa esa.');
+  } else {
+    if (await listening(5433)) stopDatabase();
+    const java = env.JAVA_HOME ? path.join(env.JAVA_HOME, 'bin', 'java') : 'java';
+    startedBackend = true;
+    run('api', java, ['-jar', path.join('gradle', 'wrapper', 'gradle-wrapper.jar'), 'runLocal', '--console=plain'], BACKEND, env);
+  }
+
+  if (await listening(4200)) {
+    console.log('La web ya estaba en marcha en http://localhost:4200: se usa esa.');
+  } else {
+    if (!fs.existsSync(path.join(FRONTEND, 'node_modules'))) {
+      console.log('Instalando las dependencias de la web (solo la primera vez)…');
+      execFileSync(windows ? 'npm.cmd' : 'npm', ['install'], { cwd: FRONTEND, stdio: 'inherit', shell: windows });
+    }
+    run('web', process.execPath, [path.join('node_modules', '@angular', 'cli', 'bin', 'ng.js'), 'serve'], FRONTEND, env);
+  }
+
+  if (!children.length) return;
+  console.log('\nWeb: http://localhost:4200 · API: http://localhost:8080 · Base de datos: localhost:5433');
+  console.log('Ctrl+C para pararlo todo.\n');
+}
+
+main().catch((error) => { console.error(error.message); stop(1); });

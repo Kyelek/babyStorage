@@ -5,6 +5,16 @@ API en Kotlin/Ktor (`backend/`) con PostgreSQL. Web en Angular (`frontend/`).
 
 ## Arrancar en local
 
+Todo a la vez (base de datos, API y web), desde la raíz:
+
+```powershell
+npm start
+```
+
+Ctrl+C lo para. Con `npm start -- --sin-correo` los códigos de registro salen en la consola en vez de enviarse.
+
+Para arrancar solo la base de datos y la API:
+
 Necesita Java 21 y la variable `JAVA_HOME`. No necesita Docker.
 
 ```powershell

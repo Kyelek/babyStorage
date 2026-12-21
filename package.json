@@ -1,0 +1,7 @@
+{
+  "name": "mi-bebe-y-yo",
+  "private": true,
+  "scripts": {
+    "start": "node tools/start.js"
+  }
+}
