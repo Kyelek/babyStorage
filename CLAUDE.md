@@ -8,7 +8,7 @@ Aplicación para llevar el inventario de todas las cosas del bebé (regalos, rop
 ## 2. Arquitectura y estructura del monorepo
 Un único repositorio con dos carpetas principales:
 - `/frontend` → Aplicación **Angular** (diseño *mobile-first*, preparada para responsive/web y futura envoltura móvil con Capacitor/PWA). Despliegue en **Vercel** (`Root Directory: frontend`).
-- `/backend` → **API REST** (Node.js + TypeScript o FastAPI, optimizada para bajo consumo en capa gratuita). Despliegue en **Render** (`Root Directory: backend`).
+- `/backend` → **API REST** (Kotlin + Ktor sobre Java 21, optimizada para bajo consumo en capa gratuita). Despliegue en **Render** (`Root Directory: backend`).
 - **Base de datos:** **PostgreSQL gratuito y persistente** (Supabase o Neon — **NO** usar PostgreSQL gratuito de Render por su caducidad a 30 días). Gestionada mediante migraciones/ORM desde `/backend`.
 
 ## 3. Funcionalidades clave (MVP)
@@ -53,7 +53,7 @@ Reglas obligatorias:
 - Mantener los endpoints REST bien documentados y desacoplados para que el mismo backend sirva tanto para la web como para futuras apps móviles.
 
 ## 7. Decisiones tomadas (2026-12-21)
-- **Backend:** Node.js + TypeScript.
+- **Backend:** Kotlin + Ktor (Java 21), Exposed para consultas y Flyway para migraciones, siguiendo https://github.com/IamJosito/poke-game. PostgreSQL embebido en local y Docker en Render.
 - **Base de datos:** Neon.
 - **Correo de confirmación:** Brevo, mediante su API HTTP (no SMTP).
 - **Fotos:** Cloudinary.
