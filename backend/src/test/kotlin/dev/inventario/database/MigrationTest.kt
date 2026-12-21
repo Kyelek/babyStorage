@@ -20,7 +20,7 @@ class MigrationTest {
             assertEquals(
                 setOf(
                     "users", "sessions", "pending_registrations", "email_sends", "account_codes",
-                    "inventories", "inventory_members", "invitations", "items",
+                    "inventories", "inventory_members", "invitations", "items", "babies",
                 ),
                 tables,
             )

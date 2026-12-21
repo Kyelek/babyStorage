@@ -5,6 +5,8 @@ import dev.inventario.account.accountRoutes
 import dev.inventario.auth.AuthRepository
 import dev.inventario.auth.LoginLimiter
 import dev.inventario.auth.authRoutes
+import dev.inventario.baby.BabyRepository
+import dev.inventario.baby.babyRoutes
 import dev.inventario.config.AuthSettings
 import dev.inventario.config.DatabaseConfig
 import dev.inventario.database.createDataSource
@@ -61,7 +63,9 @@ fun Application.configureApi(
     routing {
         healthRoutes(database)
         authRoutes(AuthRepository(database, clock), emails, settings, LoginLimiter(clock))
-        accountRoutes(AccountRepository(database, clock))
+        val accounts = AccountRepository(database, clock)
+        accountRoutes(accounts)
+        babyRoutes(BabyRepository(database, clock), accounts, clock)
     }
 }
 

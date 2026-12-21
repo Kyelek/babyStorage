@@ -12,6 +12,7 @@ enum class ApiError(val status: HttpStatusCode) {
     FORBIDDEN(HttpStatusCode.Forbidden),
     USERNAME_TAKEN(HttpStatusCode.Conflict),
     TOO_MANY_ATTEMPTS(HttpStatusCode.TooManyRequests),
+    BABY_NOT_FOUND(HttpStatusCode.NotFound),
     EMAIL_UNAVAILABLE(HttpStatusCode.ServiceUnavailable),
 }
 

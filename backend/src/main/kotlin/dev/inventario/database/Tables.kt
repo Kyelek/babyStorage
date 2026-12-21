@@ -1,6 +1,7 @@
 package dev.inventario.database
 
 import org.jetbrains.exposed.v1.core.Table
+import org.jetbrains.exposed.v1.javatime.date
 import org.jetbrains.exposed.v1.javatime.timestampWithTimeZone
 
 // The schema belongs to the migrations; these only describe the columns the code uses.
@@ -41,4 +42,26 @@ object EmailSends : Table("email_sends") {
     val emailHash = varchar("email_hash", 64)
     val purpose = varchar("purpose", 32)
     val sentAt = timestampWithTimeZone("sent_at")
+}
+
+object Inventories : Table("inventories") {
+    val id = long("id").autoIncrement()
+    val name = varchar("name", 60)
+    override val primaryKey = PrimaryKey(id)
+}
+
+object InventoryMembers : Table("inventory_members") {
+    val inventoryId = long("inventory_id")
+    val userId = long("user_id")
+}
+
+object Babies : Table("babies") {
+    val inventoryId = long("inventory_id")
+    val name = varchar("name", 40).nullable()
+    val sex = varchar("sex", 8)
+    val born = bool("born")
+    val dueDate = date("due_date").nullable()
+    val birthDate = date("birth_date").nullable()
+    val updatedAt = timestampWithTimeZone("updated_at")
+    override val primaryKey = PrimaryKey(inventoryId)
 }
