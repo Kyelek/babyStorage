@@ -48,6 +48,8 @@ Reglas obligatorias:
 5. **PROHIBIDO** hacer push directo o merge a `desarrollo` o `master` sin permiso explícito.
 6. Cada commit de una tarea de `docs/ideas/` termina con la línea `Tarea: <nombre-del-archivo-sin-md>`; el panel de estado (`estado.cmd`) la usa para saber en qué rama está.
 
+**Permiso permanente (2026-12-21):** se puede fusionar en `desarrollo`, backend y frontend, sin pedir aprobación cada vez, siempre pasando antes por `pruebas` y con las comprobaciones en verde. Sustituye a las reglas 3 y 5 en lo que toca a `desarrollo`; `master` sigue necesitando una orden explícita.
+
 ## 6. Reglas de código y coste cero
 - Priorizar siempre herramientas y servicios **100% gratuitos** (sin tarjetas ni planes de pago).
 - No subir archivos `.env`, claves de API ni credenciales al repositorio; usar `.env.example` para documentar las variables necesarias.
