@@ -18,5 +18,5 @@ No programes nada en `frontend/` ni en `backend/`.
    - **Hecho cuando:** comprobaciones concretas.
    - **Fuera de alcance:** lo que no se toca.
    - **Datos:** campos o cambios de API que necesita, si los hay.
-3. Refleja la idea en `docs/design/prototipo.html` (un solo archivo, sin librerías, datos de ejemplo).
+3. Refleja la idea en el lienzo de diseño https://claude.ai/artifact/4FygFGgh1Khe2qDoReQYVi (móvil y PC). Cambia solo la pantalla afectada.
 4. Di cómo verlo y espera. Ajusta idea y prototipo hasta que el usuario lo apruebe; entonces pon **Estado:** aprobada.
