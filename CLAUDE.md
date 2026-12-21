@@ -1,0 +1,60 @@
+# CLAUDE.md — Inventario de Bebé
+
+## 1. Propósito del proyecto
+Aplicación para llevar el inventario de todas las cosas del bebé (regalos, ropa, accesorios, higiene, paseo, sueño, etc.).
+- **Prioridad:** Muy fácil de usar para cualquier persona (sin curva de aprendizaje).
+- **Enfoque:** *Mobile-first* (pensada primero para móvil y escalable a multiplataforma/web).
+
+## 2. Arquitectura y estructura del monorepo
+Un único repositorio con dos carpetas principales:
+- `/frontend` → Aplicación **Angular** (diseño *mobile-first*, preparada para responsive/web y futura envoltura móvil con Capacitor/PWA). Despliegue en **Vercel** (`Root Directory: frontend`).
+- `/backend` → **API REST** (Node.js + TypeScript o FastAPI, optimizada para bajo consumo en capa gratuita). Despliegue en **Render** (`Root Directory: backend`).
+- **Base de datos:** **PostgreSQL gratuito y persistente** (Supabase o Neon — **NO** usar PostgreSQL gratuito de Render por su caducidad a 30 días). Gestionada mediante migraciones/ORM desde `/backend`.
+
+## 3. Funcionalidades clave (MVP)
+- **Autenticación:** Registro e inicio de sesión de usuarios con **confirmación por correo electrónico**.
+- **Gestión de inventario (CRUD):** Alta, edición, borrado, búsqueda y filtrado por categorías (ropa, paseo, higiene, sueño, alimentación, juguetes, otros).
+- **Campos base por artículo:** nombre, categoría, talla/edad recomendada, cantidad, quién lo regaló, estado (nuevo, en uso, guardado/pequeño), notas y foto (opcional).
+
+## 4. Roles / Agentes de trabajo
+Trabajar siempre respetando la separación estricta de responsabilidades:
+
+### Agente Frontend (`/frontend`)
+- Interfaz Angular, UX/UI *mobile-first*, formularios, estado y consumo de la API REST.
+- Configuración de build y variables de entorno para **Vercel**.
+- **Límite:** No modificar código ni migraciones dentro de `/backend`.
+
+### Agente Backend (`/backend`)
+- Endpoints REST, validación de datos, autenticación, flujo de confirmación por correo y seguridad.
+- Esquema de base de datos, migraciones y conexión con PostgreSQL gratuito (Supabase/Neon).
+- Configuración de despliegue para **Render** (puerto dinámico, CORS para Vercel, healthcheck).
+- **Límite:** No modificar código dentro de `/frontend`.
+
+*Cuando una tarea afecte a ambos lados, definir primero el contrato de la API (rutas, payloads JSON y respuestas) antes de implementar.*
+
+## 5. Flujo de trabajo con Git (ESTRICTO)
+Ramas principales:
+- `master` → Producción.
+- `desarrollo` → Integración estable.
+- `pruebas` → Entorno de testeo previo.
+
+Reglas obligatorias:
+1. Toda nueva tarea sale **siempre de `desarrollo`** en una rama propia según el agente:
+   - Frontend: `feat/front-<nombre>` o `fix/front-<nombre>`
+   - Backend: `feat/back-<nombre>` o `fix/back-<nombre>`
+2. Al terminar la tarea, se fusiona en `pruebas` y se avisa al usuario para que pruebe los cambios.
+3. **Solo bajo aprobación explícita del usuario**, los cambios verificados en `pruebas` se fusionan en `desarrollo`.
+4. **Solo cuando el usuario lo ordene explícitamente**, `desarrollo` se fusiona en `master`.
+5. **PROHIBIDO** hacer push directo o merge a `desarrollo` o `master` sin permiso explícito.
+
+## 6. Reglas de código y coste cero
+- Priorizar siempre herramientas y servicios **100% gratuitos** (sin tarjetas ni planes de pago).
+- No subir archivos `.env`, claves de API ni credenciales al repositorio; usar `.env.example` para documentar las variables necesarias.
+- Mantener los endpoints REST bien documentados y desacoplados para que el mismo backend sirva tanto para la web como para futuras apps móviles.
+
+## 7. Decisiones tomadas (2026-12-21)
+- **Backend:** Node.js + TypeScript.
+- **Base de datos:** Neon.
+- **Correo de confirmación:** Brevo, mediante su API HTTP (no SMTP).
+- **Fotos:** Cloudinary.
+- **Inventario compartido:** varias cuentas pueden ver y editar el mismo inventario (p. ej. ambos padres).

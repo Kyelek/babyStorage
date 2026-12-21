@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+coverage/
+.angular/
+.vercel/
+*.log
+
+# Secretos: solo se versiona .env.example
+.env
+.env.*
+!.env.example
+
+.DS_Store
+Thumbs.db
