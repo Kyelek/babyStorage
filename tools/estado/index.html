@@ -48,7 +48,7 @@ const open = new Set();
 let shown = '';
 
 function flow(d) {
-  const W = 200, H = 58;
+  const W = 190, H = 58;
   const columns = STAGES.map(([key]) => d.tasks.filter((t) => t.stage === key));
   const height = 80 + Math.max(1, ...columns.map((c) => c.length)) * (H + 10);
   let svg = `<svg width="${STAGES.length * W}" height="${height}">`;
@@ -63,8 +63,8 @@ function flow(d) {
       const y = 70 + row * (H + 10);
       svg += `<g><title>${esc(t.title + '\n' + t.what)}</title>
         <rect x="${x + 4}" y="${y}" width="${W - 22}" height="${H}" rx="10" fill="#fff" stroke="${color}" stroke-width="3"/>
-        <text x="${x + 14}" y="${y + 24}">${esc(cut(t.title, 25))}</text>
-        <text x="${x + 14}" y="${y + 43}" style="fill:#5f5866">${esc(cut(t.branch || t.id, 27))}</text></g>`;
+        <text x="${x + 14}" y="${y + 24}">${esc(cut(t.title, 23))}</text>
+        <text x="${x + 14}" y="${y + 43}" style="fill:#5f5866">${esc(cut(t.branch || t.id, 25))}</text></g>`;
     });
   });
   return svg + '</svg>';
