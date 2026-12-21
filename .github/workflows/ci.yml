@@ -43,7 +43,10 @@ jobs:
           timeout 60 sh -c 'until docker exec db pg_isready -h 127.0.0.1; do sleep 1; done'
           docker run -d --name api --network smoke -p 8080:8080 \
             -e DATABASE_URL=postgresql://postgres:smoke@db:5432/postgres \
-            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=smoke inventario-api
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=smoke \
+            -e EMAIL_HMAC_SECRET=smoke-test-secret-of-32-characters \
+            -e EMAIL_ENCRYPTION_KEY=smoke-test-key-of-32-characters-x \
+            -e BREVO_API_KEY=smoke -e BREVO_SENDER_EMAIL=smoke@example.com inventario-api
           curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/health/db
       - name: API logs
         if: failure()

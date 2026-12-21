@@ -1,31 +1,70 @@
 package dev.inventario
 
+import dev.inventario.account.AccountRepository
+import dev.inventario.account.accountRoutes
+import dev.inventario.auth.AuthRepository
+import dev.inventario.auth.LoginLimiter
+import dev.inventario.auth.authRoutes
+import dev.inventario.config.AuthSettings
 import dev.inventario.config.DatabaseConfig
 import dev.inventario.database.createDataSource
 import dev.inventario.database.migrate
+import dev.inventario.email.BrevoEmailSender
+import dev.inventario.email.EmailSender
 import dev.inventario.health.healthRoutes
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.ApplicationStopped
 import io.ktor.server.application.install
+import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.plugins.ContentTransformationException
+import io.ktor.server.plugins.bodylimit.RequestBodyLimit
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.statuspages.StatusPages
+import io.ktor.server.response.respond
 import io.ktor.server.routing.routing
 import org.jetbrains.exposed.v1.jdbc.Database
+import java.time.Clock
 import javax.sql.DataSource
 
 fun Application.module() {
+    val settings = AuthSettings.from(environment.config)
+    val emails = BrevoEmailSender(
+        apiKey = environment.config.property("brevo.apiKey").getString(),
+        senderEmail = environment.config.property("brevo.senderEmail").getString(),
+    )
     val dataSource = createDataSource(DatabaseConfig.from(environment.config))
     monitor.subscribe(ApplicationStopped) { dataSource.close() }
     migrate(dataSource)
-    configureApi(dataSource)
+    configureApi(dataSource, settings, emails)
 }
 
-fun Application.configureApi(dataSource: DataSource) {
+fun Application.configureApi(
+    dataSource: DataSource,
+    settings: AuthSettings,
+    emails: EmailSender,
+    clock: Clock = Clock.systemUTC(),
+) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
         json()
     }
+    install(RequestBodyLimit) {
+        bodyLimit { 16 * 1024 }
+    }
+    install(StatusPages) {
+        exception<ApiException> { call, cause -> call.respondError(cause.error) }
+        exception<BadRequestException> { call, _ -> call.respondError(ApiError.INVALID_DATA) }
+        exception<ContentTransformationException> { call, _ -> call.respondError(ApiError.INVALID_DATA) }
+    }
     routing {
         healthRoutes(database)
+        authRoutes(AuthRepository(database, clock), emails, settings, LoginLimiter(clock))
+        accountRoutes(AccountRepository(database, clock))
     }
+}
+
+private suspend fun ApplicationCall.respondError(error: ApiError) {
+    respond(error.status, ErrorResponse(error.name))
 }

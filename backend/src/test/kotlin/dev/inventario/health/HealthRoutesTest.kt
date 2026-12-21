@@ -4,8 +4,10 @@ import dev.inventario.config.DatabaseConfig
 import dev.inventario.configureApi
 import dev.inventario.database.createDataSource
 import dev.inventario.module
+import dev.inventario.support.RecordingEmailSender
 import dev.inventario.support.jdbcUrl
 import dev.inventario.support.startOwnPostgres
+import dev.inventario.support.testSettings
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
@@ -24,6 +26,11 @@ class HealthRoutesTest {
                         "database.url" to postgres.jdbcUrl(),
                         "database.user" to "postgres",
                         "database.password" to "postgres",
+                        "auth.emailHmacSecret" to "test-hmac-secret-of-32-characters",
+                        "auth.emailEncryptionKey" to "test-encryption-key-of-32-characters",
+                        "auth.secureCookie" to "true",
+                        "brevo.apiKey" to "test",
+                        "brevo.senderEmail" to "sender@example.com",
                     )
                 }
                 application { module() }
@@ -42,7 +49,7 @@ class HealthRoutesTest {
             postgres.close()
 
             testApplication {
-                application { configureApi(dataSource) }
+                application { configureApi(dataSource, testSettings(), RecordingEmailSender()) }
 
                 assertEquals(HttpStatusCode.OK, client.get("/health").status)
                 assertEquals(HttpStatusCode.ServiceUnavailable, client.get("/health/db").status)

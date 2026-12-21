@@ -38,7 +38,7 @@ Solo `backend/`, en los dominios `auth/` y `account/`. Rama `feat/back-registro`
 | `GET /api/me` | | `200` usuario, o `401` |
 
 - Usuario: `{id, username, role, plan}`.
-- Errores: `{error}` con `INVALID_DATA` (400), `INVALID_CREDENTIALS` (401), `USERNAME_TAKEN` (409), `INVALID_CODE` (400), `TOO_MANY_ATTEMPTS` (429).
+- Errores: `{error}` con `INVALID_DATA` (400), `INVALID_CREDENTIALS` (401), `USERNAME_TAKEN` (409), `INVALID_CODE` (400), `TOO_MANY_ATTEMPTS` (429), `UNAUTHENTICATED` (401), `FORBIDDEN` (403), `EMAIL_UNAVAILABLE` (503).
 - Validación: usuario de 3 a 30 caracteres, único sin distinguir mayúsculas; contraseña de 8 a 72 bytes; `acceptedTerms` debe ser `true`.
 
 ## Hecho cuando
