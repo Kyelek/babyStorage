@@ -1,0 +1,11 @@
+ktor:
+  deployment:
+    port: "$PORT:8080"
+  application:
+    modules:
+      - dev.inventario.ApplicationKt.module
+
+database:
+  url: "$DATABASE_URL:jdbc:postgresql://localhost:5432/inventario"
+  user: "$POSTGRES_USER:inventario"
+  password: "$POSTGRES_PASSWORD"
