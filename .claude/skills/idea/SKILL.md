@@ -12,6 +12,7 @@ No programes nada en `frontend/` ni en `backend/`.
 1. Si falta una decisión que cambie el resultado, pregunta (máximo 3 preguntas, en lenguaje sencillo).
 2. Escribe `docs/ideas/<nombre-corto>.md` con:
    - **Estado:** borrador
+   - **Rama:** la rama `feat/...` o `fix/...` en la que se programará
    - **Qué:** lo que se quiere, en una o dos frases.
    - **Dónde:** pantalla o carpeta.
    - **Cómo:** comportamiento en móvil (390 × 844) y en PC, reutilizando lo que ya exista.

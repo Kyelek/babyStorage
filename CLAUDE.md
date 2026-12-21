@@ -46,6 +46,7 @@ Reglas obligatorias:
 3. **Solo bajo aprobación explícita del usuario**, los cambios verificados en `pruebas` se fusionan en `desarrollo`.
 4. **Solo cuando el usuario lo ordene explícitamente**, `desarrollo` se fusiona en `master`.
 5. **PROHIBIDO** hacer push directo o merge a `desarrollo` o `master` sin permiso explícito.
+6. Cada commit de una tarea de `docs/ideas/` termina con la línea `Tarea: <nombre-del-archivo-sin-md>`; el panel de estado (`estado.cmd`) la usa para saber en qué rama está.
 
 ## 6. Reglas de código y coste cero
 - Priorizar siempre herramientas y servicios **100% gratuitos** (sin tarjetas ni planes de pago).
@@ -58,6 +59,9 @@ Reglas obligatorias:
 - **Correo de confirmación:** Brevo, mediante su API HTTP (no SMTP).
 - **Fotos:** Cloudinary.
 - **Inventario compartido:** varias cuentas pueden ver y editar el mismo inventario (p. ej. ambos padres).
+- **Plan compartido:** quien paga puede añadir a otra persona a su plan; los cambios se ven al momento con WebSockets.
+- **Correo del usuario:** se guarda cifrado (más su HMAC) para poder enviar noticias, solo a quien lo acepte.
+- **Frontend sin SSR,** para poder envolverlo con Capacitor.
 
 ## 8. Diseño
 - Nombre visible de la aplicación: **Mi bebé y yo**.
