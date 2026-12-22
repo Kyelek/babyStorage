@@ -21,3 +21,6 @@ backend/.local-db/
 
 # Generado por tools/estado
 ESTADO.md
+
+# Capturas del recorrido
+capturas/

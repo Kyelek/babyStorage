@@ -1,23 +1,19 @@
 package dev.inventario.baby
 
 import dev.inventario.database.Babies
-import dev.inventario.database.Inventories
-import dev.inventario.database.InventoryMembers
+import dev.inventario.database.ensureInventory
+import dev.inventario.database.inventoryOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.jetbrains.exposed.v1.jdbc.JdbcTransaction
-import org.jetbrains.exposed.v1.jdbc.insert
 import org.jetbrains.exposed.v1.jdbc.selectAll
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.jetbrains.exposed.v1.jdbc.upsert
 import java.time.Clock
 import java.time.OffsetDateTime
-
-/** Lock keys for one user's first save, kept clear of the registration lock (1). */
-private const val USER_LOCKS = 1_000_000_000_000L
 
 class BabyRepository(private val database: Database, private val clock: Clock) {
     suspend fun find(userId: Long): Baby? = query {
@@ -28,9 +24,7 @@ class BabyRepository(private val database: Database, private val clock: Clock) {
 
     /** Saves the baby of the user's inventory, creating the inventory the first time. */
     suspend fun save(userId: Long, baby: ValidBaby): Baby = query {
-        // Two first saves at once must not make two inventories
-        exec("SELECT pg_advisory_xact_lock(${USER_LOCKS + userId})")
-        val inventory = inventoryOf(userId) ?: createInventory(userId)
+        val inventory = ensureInventory(userId)
         Babies.upsert {
             it[inventoryId] = inventory
             it[name] = baby.name
@@ -41,20 +35,6 @@ class BabyRepository(private val database: Database, private val clock: Clock) {
             it[updatedAt] = OffsetDateTime.now(clock)
         }
         Babies.selectAll().where { Babies.inventoryId eq inventory }.single().toBaby()
-    }
-
-    private fun inventoryOf(userId: Long): Long? =
-        InventoryMembers.selectAll().where { InventoryMembers.userId eq userId }
-            .orderBy(InventoryMembers.inventoryId)
-            .firstOrNull()?.get(InventoryMembers.inventoryId)
-
-    private fun createInventory(user: Long): Long {
-        val inventory = Inventories.insert { it[name] = "Mi bebé" }[Inventories.id]
-        InventoryMembers.insert {
-            it[inventoryId] = inventory
-            it[userId] = user
-        }
-        return inventory
     }
 
     private fun ResultRow.toBaby() = Baby(

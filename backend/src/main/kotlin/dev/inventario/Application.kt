@@ -14,6 +14,8 @@ import dev.inventario.database.migrate
 import dev.inventario.email.BrevoEmailSender
 import dev.inventario.email.EmailSender
 import dev.inventario.health.healthRoutes
+import dev.inventario.inventory.InventoryRepository
+import dev.inventario.inventory.inventoryRoutes
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -66,6 +68,7 @@ fun Application.configureApi(
         val accounts = AccountRepository(database, clock)
         accountRoutes(accounts)
         babyRoutes(BabyRepository(database, clock), accounts, clock)
+        inventoryRoutes(InventoryRepository(database, clock), accounts)
     }
 }
 

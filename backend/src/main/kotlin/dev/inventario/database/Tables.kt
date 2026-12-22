@@ -65,3 +65,36 @@ object Babies : Table("babies") {
     val updatedAt = timestampWithTimeZone("updated_at")
     override val primaryKey = PrimaryKey(inventoryId)
 }
+
+object Items : Table("items") {
+    val id = long("id").autoIncrement()
+    val inventoryId = long("inventory_id")
+    val name = varchar("name", 80)
+    val category = varchar("category", 16)
+    val size = varchar("size", 30).nullable()
+    val quantity = integer("quantity")
+    val giftedBy = varchar("gifted_by", 80).nullable()
+    val thanked = bool("thanked")
+    val status = varchar("status", 16)
+    val notes = varchar("notes", 1000).nullable()
+    val updatedAt = timestampWithTimeZone("updated_at")
+    override val primaryKey = PrimaryKey(id)
+}
+
+object Sections : Table("sections") {
+    val id = long("id").autoIncrement()
+    val inventoryId = long("inventory_id")
+    val kind = varchar("kind", 8)
+    val name = varchar("name", 40)
+    override val primaryKey = PrimaryKey(id)
+}
+
+object SectionEntries : Table("section_entries") {
+    val id = long("id").autoIncrement()
+    val sectionId = long("section_id")
+    val itemId = long("item_id").nullable()
+    val name = varchar("name", 80).nullable()
+    val groupName = varchar("group_name", 8).nullable()
+    val ready = bool("ready")
+    override val primaryKey = PrimaryKey(id)
+}

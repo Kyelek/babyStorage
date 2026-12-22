@@ -9,6 +9,9 @@ const MESSAGES: Record<string, string> = {
   TOO_MANY_ATTEMPTS: 'Demasiados intentos. Espera unos minutos.',
   EMAIL_UNAVAILABLE: 'No hemos podido enviar el correo. Prueba más tarde.',
   BABY_NOT_FOUND: 'Todavía no hay datos del bebé.',
+  UNAUTHENTICATED: 'Tu sesión ha caducado. Vuelve a entrar.',
+  NOT_FOUND: 'Eso ya no existe. Recarga la página.',
+  SECTION_EXISTS: 'Ya hay una sección con ese nombre.',
 };
 
 export function errorMessage(error: unknown): string {
