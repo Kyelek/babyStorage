@@ -14,6 +14,9 @@ enum class ApiError(val status: HttpStatusCode) {
     TOO_MANY_ATTEMPTS(HttpStatusCode.TooManyRequests),
     BABY_NOT_FOUND(HttpStatusCode.NotFound),
     EMAIL_UNAVAILABLE(HttpStatusCode.ServiceUnavailable),
+    NOT_FOUND(HttpStatusCode.NotFound),
+    SECTION_EXISTS(HttpStatusCode.Conflict),
+    PHOTOS_UNAVAILABLE(HttpStatusCode.ServiceUnavailable),
 }
 
 class ApiException(val error: ApiError) : RuntimeException(error.name)
