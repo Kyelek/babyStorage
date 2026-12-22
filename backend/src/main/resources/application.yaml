@@ -1,0 +1,21 @@
+ktor:
+  deployment:
+    port: "$PORT:8080"
+  application:
+    modules:
+      - dev.inventario.ApplicationKt.module
+
+database:
+  url: "$DATABASE_URL:jdbc:postgresql://localhost:5432/inventario"
+  user: "$POSTGRES_USER:inventario"
+  password: "$POSTGRES_PASSWORD"
+
+auth:
+  emailHmacSecret: "$EMAIL_HMAC_SECRET"
+  emailEncryptionKey: "$EMAIL_ENCRYPTION_KEY"
+  # Only LocalServer turns it off: it has no HTTPS
+  secureCookie: "$COOKIE_SECURE:true"
+
+brevo:
+  apiKey: "$BREVO_API_KEY"
+  senderEmail: "$BREVO_SENDER_EMAIL"

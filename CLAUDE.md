@@ -8,7 +8,7 @@ Aplicación para llevar el inventario de todas las cosas del bebé (regalos, rop
 ## 2. Arquitectura y estructura del monorepo
 Un único repositorio con dos carpetas principales:
 - `/frontend` → Aplicación **Angular** (diseño *mobile-first*, preparada para responsive/web y futura envoltura móvil con Capacitor/PWA). Despliegue en **Vercel** (`Root Directory: frontend`).
-- `/backend` → **API REST** (Node.js + TypeScript o FastAPI, optimizada para bajo consumo en capa gratuita). Despliegue en **Render** (`Root Directory: backend`).
+- `/backend` → **API REST** (Kotlin + Ktor sobre Java 21, optimizada para bajo consumo en capa gratuita). Despliegue en **Render** (`Root Directory: backend`).
 - **Base de datos:** **PostgreSQL gratuito y persistente** (Supabase o Neon — **NO** usar PostgreSQL gratuito de Render por su caducidad a 30 días). Gestionada mediante migraciones/ORM desde `/backend`.
 
 ## 3. Funcionalidades clave (MVP)
@@ -46,6 +46,9 @@ Reglas obligatorias:
 3. **Solo bajo aprobación explícita del usuario**, los cambios verificados en `pruebas` se fusionan en `desarrollo`.
 4. **Solo cuando el usuario lo ordene explícitamente**, `desarrollo` se fusiona en `master`.
 5. **PROHIBIDO** hacer push directo o merge a `desarrollo` o `master` sin permiso explícito.
+6. Cada commit de una tarea de `docs/ideas/` termina con la línea `Tarea: <nombre-del-archivo-sin-md>`; el panel de estado (`estado.cmd`) la usa para saber en qué rama está.
+
+**Permiso permanente (2026-12-21):** se puede fusionar en `desarrollo`, backend y frontend, sin pedir aprobación cada vez, siempre pasando antes por `pruebas` y con las comprobaciones en verde. Sustituye a las reglas 3 y 5 en lo que toca a `desarrollo`; `master` sigue necesitando una orden explícita.
 
 ## 6. Reglas de código y coste cero
 - Priorizar siempre herramientas y servicios **100% gratuitos** (sin tarjetas ni planes de pago).
@@ -53,8 +56,16 @@ Reglas obligatorias:
 - Mantener los endpoints REST bien documentados y desacoplados para que el mismo backend sirva tanto para la web como para futuras apps móviles.
 
 ## 7. Decisiones tomadas (2026-12-21)
-- **Backend:** Node.js + TypeScript.
+- **Backend:** Kotlin + Ktor (Java 21), Exposed para consultas y Flyway para migraciones, siguiendo https://github.com/IamJosito/poke-game. PostgreSQL en Docker en local (embebido si no hay Docker) y la API en Docker en Render.
 - **Base de datos:** Neon.
 - **Correo de confirmación:** Brevo, mediante su API HTTP (no SMTP).
 - **Fotos:** Cloudinary.
 - **Inventario compartido:** varias cuentas pueden ver y editar el mismo inventario (p. ej. ambos padres).
+- **Plan compartido:** quien paga puede añadir a otra persona a su plan; los cambios se ven al momento con WebSockets.
+- **Correo del usuario:** se guarda cifrado (más su HMAC) para poder enviar noticias, solo a quien lo acepte.
+- **Base de datos local en Docker** (`docker-compose.yml`, puerto 5433), como poke-game.
+- **Frontend sin SSR,** para poder envolverlo con Capacitor.
+
+## 8. Diseño
+- Nombre visible de la aplicación: **Mi bebé y yo**.
+- Estilo pastel (crema, rosa y azul) como en `docs/design/referencia-registro.jpeg`. La primera pantalla es el registro.

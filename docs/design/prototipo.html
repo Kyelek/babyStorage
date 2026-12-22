@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Inventario de Bebé</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",sans-serif;background:#e9e6e1;color:#2f2a33}
+#bar{display:flex;gap:8px;justify-content:center;padding:10px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:1px solid #d8d2dc;background:#fff;border-radius:12px;padding:10px 14px;cursor:pointer;min-height:44px}
+button.on,button.primary{background:#6b4fa0;border-color:#6b4fa0;color:#fff}
+button.danger{color:#b3261e}
+#frame{container-type:inline-size;margin:0 auto;background:#faf8f6;height:calc(100vh - 68px);overflow:hidden}
+#frame.movil{width:390px;max-height:844px;border:10px solid #2f2a33;border-radius:36px}
+#app{display:flex;flex-direction:column;height:100%}
+main{flex:1;overflow:auto;padding:16px}
+nav{display:flex;border-top:1px solid #e3dee6;background:#fff;order:2}
+nav button{flex:1;border:0;border-radius:0;font-size:12px;padding:8px 2px}
+nav button span{display:block;font-size:20px}
+h1{font-size:22px;margin:0 0 12px}
+input,select,textarea{width:100%;border:1px solid #d8d2dc;border-radius:12px;padding:10px;background:#fff;min-height:44px}
+label{display:block;margin-bottom:12px;font-size:14px;font-weight:600}
+label>*{margin-top:4px;font-weight:400}
+.chips{scrollbar-width:none;display:flex;gap:8px;overflow-x:auto;padding:10px 0}
+.chips button{white-space:nowrap;border-radius:99px;padding:6px 12px}
+.grid{display:grid;gap:10px}
+.card{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid #e3dee6;border-radius:16px;padding:12px;text-align:left;width:100%}
+.pic{width:56px;height:56px;flex:none;border-radius:12px;background:#f0ebf7;display:grid;place-items:center;font-size:28px;object-fit:cover}
+.card small{display:block;color:#746d7a}
+.tag{margin-left:auto;font-size:12px;border-radius:99px;padding:3px 8px;background:#f0ebf7;white-space:nowrap}
+.form{max-width:520px;margin:0 auto}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+.empty{text-align:center;color:#746d7a;padding:40px 0}
+@container (min-width:700px){
+  #app{flex-direction:row}
+  nav{order:0;flex-direction:column;width:200px;border:0;border-right:1px solid #e3dee6;padding:12px}
+  nav button{flex:0;text-align:left;font-size:15px;border-radius:12px;padding:10px 12px}
+  nav button span{display:inline;margin-right:10px}
+  main{padding:28px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+}
+@media (max-width:600px){#bar{display:none}#frame,#frame.movil{width:100%;height:100dvh;max-height:none;border:0;border-radius:0}}
+</style>
+</head>
+<body>
+<div id="bar"><button data-view="movil">📱 Móvil</button><button data-view="pc">💻 PC</button></div>
+<div id="frame"><div id="app"><nav></nav><main></main></div></div>
+<script>
+const CATS={Ropa:"👕",Paseo:"🚼",Higiene:"🧴",Sueño:"🌙",Alimentación:"🍼",Juguetes:"🧸",Otros:"📦"};
+const STATES=["Nuevo","En uso","Guardado"];
+const TABS=[["inventario","🗂️","Inventario"],["anadir","➕","Añadir"],["familia","👪","Familia"],["cuenta","👤","Cuenta"]];
+let items=[
+ {id:1,name:"Body de algodón",cat:"Ropa",size:"0-3 meses",qty:5,by:"Abuela Carmen",state:"En uso",notes:""},
+ {id:2,name:"Cochecito",cat:"Paseo",size:"",qty:1,by:"Tío Luis",state:"Nuevo",notes:"Con capazo y silla"},
+ {id:3,name:"Sonajero",cat:"Juguetes",size:"+3 meses",qty:2,by:"Marta",state:"Nuevo",notes:""},
+ {id:4,name:"Saco de dormir",cat:"Sueño",size:"0-6 meses",qty:1,by:"",state:"Guardado",notes:""}];
+let members=["Tú"],tab="inventario",editing=null,search="",cat="Todo",logged=true,step="entrar",photo="",askDelete=false;
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const pic=i=>i.photo?`<img class="pic" src="${i.photo}" alt="">`:`<span class="pic">${CATS[i.cat]}</span>`;
+const options=(list,sel)=>list.map(o=>`<option ${o===sel?"selected":""}>${o}</option>`).join("");
+
+function list(){
+  const found=items.filter(i=>(cat==="Todo"||i.cat===cat)&&(i.name+i.by).toLowerCase().includes(search.toLowerCase()));
+  return found.length?found.map(i=>`<button class="card" data-edit="${i.id}">${pic(i)}<div><b>${esc(i.name)}</b><small>${i.qty} ud.${i.size?" · "+esc(i.size):""}</small><small>${i.by?"🎁 "+esc(i.by):""}</small></div><span class="tag">${i.state}</span></button>`).join(""):`<p class="empty">No hay nada aquí todavía.</p>`;
+}
+const views={
+ inventario:()=>`<h1>Inventario</h1><input id="search" placeholder="🔍 Buscar por nombre o quién lo regaló" value="${esc(search)}">
+  <div class="chips">${["Todo",...Object.keys(CATS)].map(c=>`<button data-cat="${c}" class="${c===cat?"on":""}">${CATS[c]||""} ${c}</button>`).join("")}</div><div class="grid" id="list">${list()}</div>`,
+ anadir:()=>{const i=items.find(x=>x.id===editing)||{cat:"Ropa",state:"Nuevo",qty:1};return `<form class="form"><h1>${editing?"Editar artículo":"Nuevo artículo"}</h1>
+  <label>Nombre<input name="name" required value="${esc(i.name)}"></label>
+  <div class="row"><label>Categoría<select name="cat">${options(Object.keys(CATS),i.cat)}</select></label><label>Cantidad<input name="qty" type="number" min="0" value="${i.qty}"></label></div>
+  <div class="row"><label>Talla o edad<input name="size" value="${esc(i.size)}"></label><label>Estado<select name="state">${options(STATES,i.state)}</select></label></div>
+  <label>Quién lo regaló<input name="by" value="${esc(i.by)}"></label>
+  <label>Notas<textarea name="notes">${esc(i.notes)}</textarea></label>
+  <label>Foto (opcional)<input id="photo" type="file" accept="image/*"></label>
+  <div class="row"><button class="primary">Guardar</button>${editing?`<button type="button" class="danger" data-delete>${askDelete?"Pulsa otra vez para borrar":"Borrar"}</button>`:""}</div></form>`},
+ familia:()=>`<div class="form"><h1>Familia</h1><p>Quien esté aquí ve y edita el mismo inventario.</p><div class="grid" style="grid-template-columns:1fr">${members.map(m=>`<div class="card"><span class="pic">👤</span><b>${esc(m)}</b></div>`).join("")}</div>
+  <form><label>Invitar por correo<input name="email" type="email" required placeholder="correo@ejemplo.com"></label><button class="primary">Enviar invitación</button></form></div>`,
+ cuenta:()=>`<div class="form"><h1>Cuenta</h1><button data-logout>Cerrar sesión</button></div>`};
+
+function auth(){
+  if(step==="codigo")return `<form class="form"><h1>Revisa tu correo</h1><p>Escribe el código que te hemos enviado.</p><label>Código<input required inputmode="numeric"></label><button class="primary">Confirmar</button></form>`;
+  const reg=step==="registro";
+  return `<form class="form"><h1>👶 ${reg?"Crear cuenta":"Entrar"}</h1><label>Usuario<input required></label>${reg?"<label>Correo<input type='email' required></label>":""}<label>Contraseña<input type="password" required></label>
+  <div class="row"><button class="primary">${reg?"Crear cuenta":"Entrar"}</button><button type="button" data-step="${reg?"entrar":"registro"}">${reg?"Ya tengo cuenta":"Crear cuenta"}</button></div></form>`;
+}
+function render(){
+  $("nav").style.display=logged?"":"none";
+  $("nav").innerHTML=TABS.map(([k,icon,name])=>`<button data-tab="${k}" class="${k===tab?"on":""}"><span>${icon}</span>${name}</button>`).join("");
+  $("main").innerHTML=logged?views[tab]():auth();
+}
+function view(v){$("#frame").className=v;document.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===v))}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.view)return view(d.view);
+  if(d.tab){tab=d.tab;editing=null;photo="";askDelete=false}
+  else if(d.cat)cat=d.cat;
+  else if(d.edit){editing=+d.edit;tab="anadir";photo="";askDelete=false}
+  else if("delete" in d){if(askDelete){items=items.filter(i=>i.id!==editing);editing=null;tab="inventario"}askDelete=!askDelete&&tab==="anadir"}
+  else if("logout" in d){logged=false;step="entrar"}
+  else if(d.step)step=d.step;
+  else return;
+  render();
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="search"){search=e.target.value;$("#list").innerHTML=list()}
+  if(e.target.id==="photo"&&e.target.files[0])photo=URL.createObjectURL(e.target.files[0]);
+});
+document.addEventListener("submit",e=>{
+  e.preventDefault();const data=Object.fromEntries(new FormData(e.target));
+  if(!logged){if(step==="registro")step="codigo";else{logged=true;tab="inventario"}}
+  else if(tab==="familia")members.push(data.email+" (invitación pendiente)");
+  else{const item={...data,qty:+data.qty,id:editing||Date.now()};if(photo)item.photo=photo;
+    items=editing?items.map(i=>i.id===editing?{...i,...item}:i):[item,...items];editing=null;photo="";tab="inventario"}
+  render();
+});
+view("movil");render();
+</script>
+</body>
+</html>

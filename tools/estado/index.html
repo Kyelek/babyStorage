@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estado · Mi bebé y yo</title>
+<style>
+  body { margin: 0; padding: 20px; background: #fdf7ee; color: #2f2a33; font: 14px/1.45 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; color: #b5616e; }
+  h2 { margin: 28px 0 10px; font-size: 18px; }
+  .card { background: #fff; border: 1px solid #f4d3d6; border-radius: 14px; padding: 14px; }
+  .scroll { overflow-x: auto; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .pill { border-radius: 99px; padding: 4px 12px; background: #eee; }
+  .ok { background: #dcefd9; }
+  .off { background: #f9dede; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .muted { color: #5f5866; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; }
+  ul { margin: 6px 0; padding-left: 18px; }
+  code { font-size: 12px; }
+  svg text { font: 12px system-ui, sans-serif; fill: #2f2a33; }
+</style>
+</head>
+<body>
+<h1>Estado del proyecto</h1>
+<div id="when" class="muted">Cargando…</div>
+<div id="health" class="pills"></div>
+<h2>Tareas y ramas</h2>
+<div class="card scroll" id="flow"></div>
+<h2>Detalle de las tareas</h2>
+<div class="grid" id="tasks"></div>
+<h2>Qué hay en cada rama</h2>
+<div class="grid" id="branches"></div>
+<h2>Grafo de commits</h2>
+<div class="card scroll" id="graph"></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const cut = (v, n) => (v.length > n ? v.slice(0, n - 1) + '…' : v);
+const list = (items) => `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`;
+const STAGES = [
+  ['borrador', 'Borrador', '#ece9e6'], ['pendiente', 'Sin empezar', '#fbeed8'], ['curso', 'En curso', '#e9e4f6'],
+  ['pruebas', 'pruebas', '#fbdfe2'], ['desarrollo', 'desarrollo', '#d9e9f4'], ['master', 'master', '#dcefd9'],
+];
+const open = new Set();
+let shown = '';
+
+function flow(d) {
+  const W = 190, H = 58;
+  const columns = STAGES.map(([key]) => d.tasks.filter((t) => t.stage === key));
+  const height = 80 + Math.max(1, ...columns.map((c) => c.length)) * (H + 10);
+  let svg = `<svg width="${STAGES.length * W}" height="${height}">`;
+  STAGES.forEach(([key, label, color], i) => {
+    const x = i * W;
+    const branch = d.branches.find((b) => b.name === key);
+    svg += `<rect x="${x + 4}" y="4" width="${W - 22}" height="50" rx="10" fill="${color}"/>
+      <text x="${x + 14}" y="25" style="font-weight:700">${esc(label)}${d.current === key ? ' ●' : ''}</text>
+      <text x="${x + 14}" y="43">${branch ? (branch.missing ? 'no existe' : esc(branch.total + ' commits · ' + branch.last.hash)) : esc(columns[i].length + ' tareas')}</text>`;
+    if (i) svg += `<path d="M${x - 16} 29h16m-5 -5l5 5l-5 5" fill="none" stroke="#8a8290" stroke-width="1.5"/>`;
+    columns[i].forEach((t, row) => {
+      const y = 70 + row * (H + 10);
+      svg += `<g><title>${esc(t.title + '\n' + t.what)}</title>
+        <rect x="${x + 4}" y="${y}" width="${W - 22}" height="${H}" rx="10" fill="#fff" stroke="${color}" stroke-width="3"/>
+        <text x="${x + 14}" y="${y + 24}">${esc(cut(t.title, 23))}</text>
+        <text x="${x + 14}" y="${y + 43}" style="fill:#5f5866">${esc(cut(t.branch || t.id, 25))}</text></g>`;
+    });
+  });
+  return svg + '</svg>';
+}
+
+function graph(d) {
+  const COLORS = ['#b5616e', '#4d7590', '#6a8f4e', '#8a6bb0', '#b07d2b', '#3d8c86'];
+  const lanes = [];
+  const at = {};
+  d.graph.forEach((c, row) => {
+    let lane = lanes.indexOf(c.hash);
+    if (lane < 0) { lane = lanes.indexOf(null); if (lane < 0) lane = lanes.length; }
+    lanes.forEach((h, i) => { if (h === c.hash) lanes[i] = null; });
+    at[c.hash] = { row, lane };
+    c.parents.forEach((p, i) => {
+      if (lanes.includes(p)) return;
+      if (i === 0) lanes[lane] = p;
+      else { const free = lanes.indexOf(null); if (free < 0) lanes.push(p); else lanes[free] = p; }
+    });
+  });
+  const R = 26, L = 18, width = Math.max(1, ...Object.values(at).map((p) => p.lane + 1)) * L + 20;
+  const pos = (p) => [12 + p.lane * L, 16 + p.row * R];
+  let edges = '', nodes = '';
+  for (const c of d.graph) {
+    const [x, y] = pos(at[c.hash]);
+    const color = COLORS[at[c.hash].lane % COLORS.length];
+    for (const p of c.parents) {
+      if (!at[p]) continue;
+      const [px, py] = pos(at[p]);
+      edges += `<path d="M${x} ${y}C${x} ${y + R} ${px} ${y} ${px} ${Math.min(y + R, py)}L${px} ${py}" fill="none" stroke="${color}" stroke-width="2"/>`;
+    }
+    const refs = c.refs.length ? `[${c.refs.join(', ')}] ` : '';
+    nodes += `<circle cx="${x}" cy="${y}" r="5" fill="${color}"/>
+      <text x="${width}" y="${y + 4}"><tspan style="fill:#5f5866">${esc(c.hash)}</tspan> <tspan style="font-weight:700">${esc(refs)}</tspan>${esc(c.subject)}</text>`;
+  }
+  return `<svg width="1100" height="${d.graph.length * R + 10}">${edges}${nodes}</svg>`;
+}
+
+// Conserva abiertos los desplegables al refrescar.
+const fold = (key, title, body) => `<details data-key="${esc(key)}"${open.has(key) ? ' open' : ''}><summary>${title}</summary>${body}</details>`;
+
+function render(d) {
+  const h = d.health;
+  const pill = (ok, label) => `<span class="pill ${ok ? 'ok' : 'off'}">${label}: ${ok ? 'en marcha' : 'apagado'}</span>`;
+  $('health').innerHTML = pill(h.api, 'API') + pill(h.db, 'Base de datos') +
+    (h.hasFrontend ? pill(h.web, 'Web') : '<span class="pill">Web: aún sin crear</span>') +
+    `<span class="pill">Rama actual: ${esc(d.current)}</span><span class="pill ${d.changes.length ? 'off' : 'ok'}">${d.changes.length} archivos sin guardar en Git</span>`;
+  const next = JSON.stringify({ ...d, health: null });
+  if (next === shown) return;
+  shown = next;
+  $('flow').innerHTML = flow(d);
+  $('graph').innerHTML = graph(d);
+  $('tasks').innerHTML = d.tasks.map((t) => `<div class="card"><b>${esc(t.title)}</b>
+    <div class="muted">${esc(STAGES.find((s) => s[0] === t.stage)[1])} · ${esc(t.order)} · ${t.commits} commits</div>
+    <p>${esc(t.what)}</p>${fold('task-' + t.id, 'Hecho cuando', list(t.checks.map(esc)))}</div>`).join('');
+  const branches = d.branches.map((b) => b.missing ? `<div class="card"><b>${esc(b.name)}</b>: no existe</div>` : `<div class="card">
+    <b>${esc(b.name)}</b><div class="muted">${esc(b.last.date)} · ${esc(b.last.subject)}</div>
+    ${b.unpushed ? `<div>Sin subir a GitHub: ${b.unpushed}</div>` : ''}${b.unpulled ? `<div>Pendiente de bajar: ${b.unpulled}</div>` : ''}
+    ${b.extra.length ? fold(b.name + '-extra', `${b.extra.length} commits por delante de la anterior`, list(b.extra.map((c) => `<code>${esc(c.hash)}</code> ${esc(c.subject)}`))) : ''}
+    ${fold(b.name + '-mig', `Migraciones (${b.migrations.length})`, list(b.migrations.map(esc)))}
+    ${fold(b.name + '-api', `Rutas del backend (${b.routes.length})`, list(b.routes.map((r) => `<code>${esc(r)}</code>`)))}
+    ${Object.entries(b.areas).map(([area, files]) => fold(b.name + area, `${esc(area)} (${files.length})`, list(files.map(esc)))).join('')}</div>`);
+  const others = `<div class="card"><b>Ramas de tarea</b>${list(d.others.map((o) =>
+    `${esc(o.name)} <span class="muted">${o.pending ? `${o.pending} sin pasar a pruebas` : 'ya en pruebas'}</span>`))}</div>`;
+  const dirty = d.changes.length ? `<div class="card"><b>Sin guardar en Git</b>${list(d.changes.map((c) => `<code>${esc(c)}</code>`))}</div>` : '';
+  $('branches').innerHTML = branches.join('') + others + dirty;
+}
+
+document.addEventListener('toggle', (e) => {
+  const key = e.target.dataset.key;
+  if (key) e.target.open ? open.add(key) : open.delete(key);
+}, true);
+
+async function refresh() {
+  try {
+    const res = await fetch('/datos');
+    if (!res.ok) throw new Error(res.status);
+    render(await res.json());
+    $('when').textContent = 'En directo · ' + new Date().toLocaleTimeString('es-ES');
+  } catch {
+    $('when').textContent = 'Sin conexión con el panel: ejecuta estado.cmd';
+  }
+  setTimeout(refresh, 3000);
+}
+refresh();
+</script>
+</body>
+</html>

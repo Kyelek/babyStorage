@@ -1,0 +1,4 @@
+#!/bin/sh
+# Mantiene ESTADO.md al dia aunque el panel este cerrado.
+[ -f tools/estado/server.js ] && node tools/estado/server.js --once
+exit 0

@@ -13,3 +13,11 @@ coverage/
 
 .DS_Store
 Thumbs.db
+
+# Backend
+.gradle/
+.kotlin/
+backend/.local-db/
+
+# Generado por tools/estado
+ESTADO.md
