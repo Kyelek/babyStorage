@@ -47,6 +47,44 @@ jobs:
       - run: npm test -- --watch=false
       - run: npm run build
 
+  recorrido:
+    # La web, la API y PostgreSQL juntos, manejados desde un navegador
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Instalar
+        run: |
+          npm ci --prefix frontend
+          npm install --prefix e2e --no-save --no-package-lock playwright@1.63.0
+          cd e2e && npx playwright install --with-deps chromium
+      - name: Arrancar la API y la web
+        run: |
+          (cd backend && sh ./gradlew runLocal --console=plain > ../api.log 2>&1 &)
+          (cd frontend && npx ng serve --port 4200 > ../web.log 2>&1 &)
+          curl --silent --fail --retry 120 --retry-delay 2 --retry-all-errors http://localhost:8080/health/db
+          curl --silent --fail --retry 60 --retry-delay 2 --retry-all-errors --output /dev/null http://localhost:4200
+      - name: Recorrido completo
+        run: API_LOG=api.log SHOTS_DIR=capturas node e2e/flujo.mjs
+      - name: Registros
+        if: failure()
+        run: tail -n 200 api.log web.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: capturas
+          path: capturas
+
   docker:
     runs-on: ubuntu-latest
     timeout-minutes: 15

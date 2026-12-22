@@ -1,13 +1,14 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { BabyStore } from './core/baby.store';
+import { InventoryStore } from './core/inventory.store';
 import { ageText, daysBetween, todayIso, untilText } from './core/dates';
 import { SessionStore } from './core/session.store';
 import { Submission } from './core/submission';
 
 type Tile = { label: string; icon: string; color: string; wide?: boolean };
 
-// Accesos del diseño. Todavía no tienen pantalla: avisan de que llegarán pronto.
+// Accesos del diseño.
 const TILES: Tile[] = [
   { label: 'Tomas', icon: 'tomas', color: 'bg-[#f9dde1]' },
   { label: 'Sueño', icon: 'sueno', color: 'bg-[#cfe2ee]' },
@@ -34,6 +35,7 @@ const TILES: Tile[] = [
         <nav class="mx-auto max-w-[640px] px-3 pb-3">
           <div class="flex flex-col overflow-hidden rounded-2xl border border-[#f4d3d6] bg-white">
             <p class="px-4 pt-3 text-sm text-[#5f5866]">Hola, {{ session.account()?.username }}</p>
+            <a routerLink="/inventario" class="flex min-h-12 items-center px-4 font-semibold">Inventario</a>
             <a routerLink="/bebe" class="flex min-h-12 items-center px-4 font-semibold">Datos del bebé</a>
             <button type="button" (click)="logout()" class="flex min-h-12 items-center px-4 text-left font-semibold text-[#8a4a58]">Salir</button>
           </div>
@@ -67,7 +69,7 @@ const TILES: Tile[] = [
 
         <section aria-label="Accesos" class="grid grid-cols-4 gap-2">
           @for (tile of tiles; track tile.label) {
-            <button type="button" (click)="soon.set(tile.label)"
+            <button type="button" (click)="open(tile)"
               class="flex min-h-[86px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-center text-sm font-bold leading-tight {{ tile.color }}"
               [class.col-span-2]="tile.wide">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2f2a33" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -115,6 +117,7 @@ export class HomePage implements OnInit {
   protected readonly session = inject(SessionStore);
   private readonly babies = inject(BabyStore);
   private readonly router = inject(Router);
+  private readonly inventory = inject(InventoryStore);
   protected readonly submission = new Submission();
   protected readonly tiles = TILES;
   protected readonly menu = signal(false);
@@ -124,6 +127,12 @@ export class HomePage implements OnInit {
   protected readonly baby = this.babies.baby;
   protected readonly until = computed(() => untilText(this.baby()?.dueDate ?? this.today, this.today));
   protected readonly age = computed(() => ageText(this.baby()?.birthDate ?? this.today, this.today));
+
+  /** Solo el inventario tiene pantalla; el resto avisa de que llegará. */
+  open(tile: Tile): void {
+    if (tile.icon === 'inventario') void this.router.navigateByUrl('/inventario');
+    else this.soon.set(tile.label);
+  }
 
   ngOnInit(): void {
     if (!this.baby()) void this.reload();
@@ -160,6 +169,7 @@ export class HomePage implements OnInit {
     await this.submission.run(async () => {
       await this.session.logout();
       this.babies.clear();
+      this.inventory.clear();
       await this.router.navigateByUrl('/entrar');
     });
   }

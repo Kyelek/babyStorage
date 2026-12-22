@@ -51,3 +51,10 @@ Todas piden sesión y solo ven el inventario propio.
 
 ## Fuera de alcance
 Familia en tiempo real, tomas, sueño, pañales, peso y citas.
+
+## Decisiones donde el diseño no decía nada
+- "Todo" lleva buscador y filtro por categoría; la portada busca en todo el inventario.
+- "Regalos" son los artículos con "Quién lo regaló" que no están en "Me falta". Ahí se marcan las gracias.
+- "Ya lo tengo" deja el artículo como "Nuevo".
+- El borrado se confirma pulsando dos veces. Las líneas sugeridas se quitan sin confirmar.
+- El estado "En uso" se conserva.
