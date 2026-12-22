@@ -1,12 +1,13 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, OnDestroy, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { CATEGORIES, Category, InventoryStore, ItemData, STATUSES } from '../core/inventory.store';
+import { Photos, shrink } from '../core/photos';
 import { Submission } from '../core/submission';
 import { PageShell } from './page-shell';
 
 const BLANK: ItemData = {
   name: '', category: 'OTHER', size: null, quantity: 1, giftedBy: null, thanked: false,
-  status: 'NEW', notes: null, photoUrl: null, sectionIds: [],
+  status: 'NEW', notes: null, sectionIds: [],
 };
 
 /** Alta y edición de un artículo. */
@@ -76,14 +77,13 @@ const BLANK: ItemData = {
             <textarea rows="2" maxlength="1000" [value]="form().notes ?? ''" (input)="set('notes', value($event))"
               class="rounded-2xl border-2 border-azul bg-white px-4 py-2 text-base font-normal"></textarea>
           </label>
-          @if (photos()) {
-            <label class="flex flex-col gap-1 text-sm font-bold">Foto (opcional)
-              <input type="file" accept="image/*" (change)="upload($event)" class="min-h-11 font-normal">
-            </label>
-            @if (form().photoUrl) {
-              <img [src]="form().photoUrl" alt="Foto del artículo" class="max-h-48 self-center rounded-2xl">
-              <button type="button" (click)="set('photoUrl', null)" class="min-h-11 font-bold text-azul-texto">Quitar foto</button>
-            }
+          <label class="flex flex-col gap-1 text-sm font-bold">Foto (opcional)
+            <input type="file" accept="image/*" (change)="pick($event)" class="min-h-11 font-normal">
+            <span class="font-normal text-[#5f5866]">Se guarda solo en este dispositivo.</span>
+          </label>
+          @if (preview(); as url) {
+            <img [src]="url" alt="Foto del artículo" class="max-h-48 self-center rounded-2xl">
+            <button type="button" (click)="removePhoto()" class="min-h-11 font-bold text-azul-texto">Quitar foto</button>
           }
           <button type="submit" [disabled]="submission.busy()" class="min-h-[50px] rounded-full bg-[#8a4a58] text-lg font-bold text-white disabled:opacity-60">Guardar</button>
           @if (id()) {
@@ -96,9 +96,10 @@ const BLANK: ItemData = {
     </app-inventory-shell>
   `,
 })
-export class ItemPage {
+export class ItemPage implements OnDestroy {
   private readonly store = inject(InventoryStore);
   private readonly router = inject(Router);
+  private readonly photos = inject(Photos);
   /** Llegan de la ruta: el artículo a editar y la sección desde la que se añade. */
   readonly id = input<string>();
   readonly seccion = input<string>();
@@ -113,7 +114,15 @@ export class ItemPage {
   protected readonly confirming = signal(false);
 
   protected readonly sections = computed(() => this.store.snapshot()?.sections ?? []);
-  protected readonly photos = computed(() => this.store.snapshot()?.photos ?? false);
+  /** La foto elegida y aún sin guardar; `null` si se ha quitado y `undefined` si no se ha tocado. */
+  private readonly photo = signal<{ blob: Blob; url: string } | null | undefined>(undefined);
+  protected readonly preview = computed(() => {
+    const picked = this.photo();
+    if (picked !== undefined) return picked?.url;
+    return this.id() ? this.photos.url(Number(this.id())) : undefined;
+  });
+  /** El artículo ya creado, para no duplicarlo si al guardar falla la foto y se reintenta. */
+  private created?: number;
 
   constructor() {
     // El formulario se rellena una sola vez: recargar el inventario no pisa lo escrito
@@ -162,9 +171,28 @@ export class ItemPage {
     this.set('sectionIds', this.inSection(id) ? ids.filter((i) => i !== id) : [...ids, id]);
   }
 
-  async upload(event: Event): Promise<void> {
+  async pick(event: Event): Promise<void> {
     const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) await this.submission.run(async () => this.set('photoUrl', await this.store.uploadPhoto(file)));
+    if (!file) return;
+    await this.submission.run(async () => {
+      const blob = await shrink(file);
+      this.discard();
+      this.photo.set({ blob, url: URL.createObjectURL(blob) });
+    });
+  }
+
+  removePhoto(): void {
+    this.discard();
+    this.photo.set(null);
+  }
+
+  private discard(): void {
+    const picked = this.photo();
+    if (picked) URL.revokeObjectURL(picked.url);
+  }
+
+  ngOnDestroy(): void {
+    this.discard();
   }
 
   async save(event: Event): Promise<void> {
@@ -173,7 +201,10 @@ export class ItemPage {
     if (this.nameMissing()) return;
     const id = this.id();
     await this.submission.run(async () => {
-      await this.store.saveItem(this.form(), id ? Number(id) : undefined);
+      const item = await this.store.saveItem(this.form(), id ? Number(id) : this.created);
+      this.created = item.id;
+      const picked = this.photo();
+      if (picked !== undefined) await this.photos.save(item.id, picked?.blob ?? null);
       await this.router.navigateByUrl('/inventario');
     });
   }
@@ -185,6 +216,8 @@ export class ItemPage {
     }
     await this.submission.run(async () => {
       await this.store.deleteItem(Number(this.id()));
+      // Si no se puede borrar la foto, el artículo ya no está y no se ve en ningún sitio
+      await this.photos.save(Number(this.id()), null).catch(() => undefined);
       await this.router.navigateByUrl('/inventario');
     });
   }
