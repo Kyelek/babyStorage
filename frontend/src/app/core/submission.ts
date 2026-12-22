@@ -12,7 +12,6 @@ const MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: 'Tu sesión ha caducado. Vuelve a entrar.',
   NOT_FOUND: 'Eso ya no existe. Recarga la página.',
   SECTION_EXISTS: 'Ya hay una sección con ese nombre.',
-  PHOTOS_UNAVAILABLE: 'Las fotos no están disponibles.',
 };
 
 export function errorMessage(error: unknown): string {

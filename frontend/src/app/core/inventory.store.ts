@@ -17,7 +17,6 @@ export interface ItemData {
   thanked: boolean;
   status: ItemStatus;
   notes: string | null;
-  photoUrl: string | null;
   sectionIds: number[];
 }
 
@@ -43,7 +42,6 @@ export interface Section {
 export interface Snapshot {
   items: Item[];
   sections: Section[];
-  photos: boolean;
 }
 
 export const CATEGORIES: { value: Category; label: string }[] = [
@@ -115,26 +113,6 @@ export const InventoryStore = signalStore(
       },
       deleteEntry(section: number, entry: number) {
         return change(http.delete(`${URL}/sections/${section}/entries/${entry}`));
-      },
-
-      /** Sube la foto a Cloudinary con una firma del servidor y devuelve su dirección. */
-      async uploadPhoto(file: File): Promise<string> {
-        const signed = await firstValueFrom(
-          http.post<{ cloudName: string; apiKey: string; timestamp: number; folder: string; signature: string }>(
-            `${URL}/photo-signature`,
-            null,
-          ),
-        );
-        const body = new FormData();
-        body.set('file', file);
-        body.set('api_key', signed.apiKey);
-        body.set('timestamp', String(signed.timestamp));
-        body.set('folder', signed.folder);
-        body.set('signature', signed.signature);
-        const { secure_url } = await firstValueFrom(
-          http.post<{ secure_url: string }>(`https://api.cloudinary.com/v1_1/${signed.cloudName}/image/upload`, body),
-        );
-        return secure_url;
       },
 
       /** Al salir, para que la siguiente cuenta no vea este inventario. */

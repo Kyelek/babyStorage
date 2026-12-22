@@ -5,9 +5,9 @@ import { InventoryStore, Item, matches, Snapshot } from '../core/inventory.store
 
 const item: Item = {
   id: 7, name: 'Pañales', category: 'HYGIENE', size: null, quantity: 1, giftedBy: 'Tío Luis', thanked: false,
-  status: 'NEW', notes: null, photoUrl: null, sectionIds: [],
+  status: 'NEW', notes: null, sectionIds: [],
 };
-const snapshot: Snapshot = { items: [item], sections: [], photos: false };
+const snapshot: Snapshot = { items: [item], sections: [] };
 
 describe('inventario', () => {
   it('busca sin tildes ni mayúsculas, también por quién lo regaló', () => {
