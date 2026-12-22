@@ -14,6 +14,9 @@ import dev.inventario.database.migrate
 import dev.inventario.email.BrevoEmailSender
 import dev.inventario.email.EmailSender
 import dev.inventario.health.healthRoutes
+import dev.inventario.inventory.InventoryRepository
+import dev.inventario.inventory.PhotoSigner
+import dev.inventario.inventory.inventoryRoutes
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -39,7 +42,7 @@ fun Application.module() {
     val dataSource = createDataSource(DatabaseConfig.from(environment.config))
     monitor.subscribe(ApplicationStopped) { dataSource.close() }
     migrate(dataSource)
-    configureApi(dataSource, settings, emails)
+    configureApi(dataSource, settings, emails, photos = PhotoSigner.fromEnvironment())
 }
 
 fun Application.configureApi(
@@ -47,6 +50,7 @@ fun Application.configureApi(
     settings: AuthSettings,
     emails: EmailSender,
     clock: Clock = Clock.systemUTC(),
+    photos: PhotoSigner? = null,
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
@@ -66,6 +70,7 @@ fun Application.configureApi(
         val accounts = AccountRepository(database, clock)
         accountRoutes(accounts)
         babyRoutes(BabyRepository(database, clock), accounts, clock)
+        inventoryRoutes(InventoryRepository(database, clock), accounts, photos, clock)
     }
 }
 
