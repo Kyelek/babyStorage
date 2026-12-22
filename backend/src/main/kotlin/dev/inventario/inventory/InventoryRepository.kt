@@ -26,11 +26,11 @@ import java.time.OffsetDateTime
 class InventoryRepository(private val database: Database, private val clock: Clock) {
     suspend fun inventoryId(userId: Long): Long = query { ensureInventory(userId) }
 
-    suspend fun snapshot(userId: Long, photos: Boolean): Snapshot = query {
+    suspend fun snapshot(userId: Long): Snapshot = query {
         val inventory = ensureInventory(userId)
         addSuggestedSections(inventory)
         val sections = sectionsOf(inventory)
-        Snapshot(itemsOf(inventory, sections), sections, photos)
+        Snapshot(itemsOf(inventory, sections), sections)
     }
 
     /** Newest first. [text] looks in the name and in who gave it. */
@@ -61,7 +61,6 @@ class InventoryRepository(private val database: Database, private val clock: Clo
             it[thanked] = data.thanked
             it[status] = data.status.name
             it[notes] = data.notes
-            it[photoUrl] = data.photoUrl
             it[updatedAt] = OffsetDateTime.now(clock)
         }
         if (changed == 0) fail(ApiError.NOT_FOUND)
@@ -169,7 +168,6 @@ class InventoryRepository(private val database: Database, private val clock: Clo
             it[thanked] = data.thanked
             it[status] = data.status.name
             it[notes] = data.notes
-            it[photoUrl] = data.photoUrl
             it[updatedAt] = OffsetDateTime.now(clock)
         }[Items.id]
 
@@ -244,7 +242,6 @@ class InventoryRepository(private val database: Database, private val clock: Clo
             thanked = this[Items.thanked],
             status = ItemStatus.valueOf(this[Items.status]),
             notes = this[Items.notes],
-            photoUrl = this[Items.photoUrl],
             sectionIds = sections.filter { section -> section.entries.any { it.itemId == id } }.map { it.id },
         )
     }

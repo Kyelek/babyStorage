@@ -23,7 +23,6 @@ data class Item(
     val thanked: Boolean,
     val status: ItemStatus,
     val notes: String?,
-    val photoUrl: String?,
     val sectionIds: List<Long>,
 )
 
@@ -37,26 +36,22 @@ data class ItemData(
     val thanked: Boolean = false,
     val status: ItemStatus = ItemStatus.NEW,
     val notes: String? = null,
-    val photoUrl: String? = null,
     val sectionIds: List<Long> = emptyList(),
 ) {
-    /** Trimmed, with empty texts as null, or INVALID_DATA. Photos must come from [photoPrefix]. */
-    fun validated(photoPrefix: String?): ItemData {
+    /** Trimmed, with empty texts as null, or INVALID_DATA. */
+    fun validated(): ItemData {
         val clean = copy(
             name = name.trim(),
             size = size.clean(),
             giftedBy = giftedBy.clean(),
             notes = notes.clean(),
-            photoUrl = photoUrl.clean(),
             sectionIds = sectionIds.distinct(),
         )
-        val photo = clean.photoUrl
         val valid = clean.name.length in 1..80 &&
             (clean.size?.length ?: 0) <= 30 &&
             quantity in 0..999 &&
             (clean.giftedBy?.length ?: 0) <= 80 &&
-            (clean.notes?.length ?: 0) <= 1000 &&
-            (photo == null || (photoPrefix != null && photo.length <= 500 && photo.startsWith(photoPrefix)))
+            (clean.notes?.length ?: 0) <= 1000
         if (!valid) fail(ApiError.INVALID_DATA)
         return clean
     }
@@ -71,7 +66,7 @@ data class Entry(val id: Long, val itemId: Long?, val name: String, val group: E
 data class Section(val id: Long, val kind: SectionKind, val name: String, val entries: List<Entry>)
 
 @Serializable
-data class Snapshot(val items: List<Item>, val sections: List<Section>, val photos: Boolean)
+data class Snapshot(val items: List<Item>, val sections: List<Section>)
 
 @Serializable
 data class NewSection(val name: String)

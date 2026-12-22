@@ -27,7 +27,7 @@ Todas piden sesión y solo ven el inventario propio.
 
 | Ruta | Envía | Responde |
 |---|---|---|
-| `GET /api/inventory` | | `200 {items, sections, photos}` |
+| `GET /api/inventory` | | `200 {items, sections}` |
 | `GET /api/inventory/items?q=&category=` | | `200` artículos |
 | `POST /api/inventory/items` | artículo | `201` artículo |
 | `PUT /api/inventory/items/{id}` | artículo | `200` artículo |
@@ -38,12 +38,11 @@ Todas piden sesión y solo ven el inventario propio.
 | `PUT /api/inventory/sections/{id}/entries/{entry}` | `{ready}` | `200` sección |
 | `POST /api/inventory/sections/{id}/entries/{entry}/missing` | | `201` artículo |
 | `DELETE /api/inventory/sections/{id}/entries/{entry}` | | `204` |
-| `POST /api/inventory/photo-signature` | | `200` firma, `503 PHOTOS_UNAVAILABLE` |
 
-- Artículo: `{id, name, category, size, quantity, giftedBy, thanked, status, notes, photoUrl, sectionIds}`.
+- Artículo: `{id, name, category, size, quantity, giftedBy, thanked, status, notes, sectionIds}`.
 - Sección: `{id, kind, name, entries: [{id, itemId, name, group, ready}]}`; `group`: `BABY`, `MOM`, `PAPERS` o `null`.
-- Errores: `INVALID_DATA` (400), `NOT_FOUND` (404), `SECTION_EXISTS` (409), `PHOTOS_UNAVAILABLE` (503).
-- Fotos: el navegador sube a Cloudinary con la firma. Variables `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`; sin ellas no se ofrece la foto.
+- Errores: `INVALID_DATA` (400), `NOT_FOUND` (404), `SECTION_EXISTS` (409).
+- Fotos: se guardan solo en el dispositivo (IndexedDB), reducidas, y la API no las recibe. No se ven en otros dispositivos y se pierden si se borran los datos del navegador. La columna `photo_url` de la base queda sin usar.
 
 ## Hecho cuando
 - `gradlew check`, `npm test` y `npm run build` en verde.

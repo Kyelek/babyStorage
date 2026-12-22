@@ -59,7 +59,7 @@ Reglas obligatorias:
 - **Backend:** Kotlin + Ktor (Java 21), Exposed para consultas y Flyway para migraciones, siguiendo https://github.com/IamJosito/poke-game. PostgreSQL en Docker en local (embebido si no hay Docker) y la API en Docker en Render.
 - **Base de datos:** Neon.
 - **Correo de confirmación:** Brevo, mediante su API HTTP (no SMTP).
-- **Fotos:** Cloudinary.
+- **Fotos:** solo en el dispositivo (IndexedDB del navegador). Nunca se suben a la nube ni a un servidor (2026-12-22).
 - **Inventario compartido:** varias cuentas pueden ver y editar el mismo inventario (p. ej. ambos padres).
 - **Plan compartido:** quien paga puede añadir a otra persona a su plan; los cambios se ven al momento con WebSockets.
 - **Correo del usuario:** se guarda cifrado (más su HMAC) para poder enviar noticias, solo a quien lo acepte.
