@@ -91,7 +91,9 @@ export const InventoryStore = signalStore(
       load,
 
       saveItem(data: ItemData, id?: number): Promise<Item> {
-        return change(id ? http.put<Item>(`${URL}/items/${id}`, data) : http.post<Item>(`${URL}/items`, data));
+        // La API rechaza campos de más, y al editar llega el artículo entero con su id
+        const { id: _, ...body } = data as ItemData & { id?: number };
+        return change(id ? http.put<Item>(`${URL}/items/${id}`, body) : http.post<Item>(`${URL}/items`, body));
       },
       deleteItem(id: number) {
         return change(http.delete(`${URL}/items/${id}`));

@@ -24,6 +24,7 @@ describe('inventario', () => {
     const saving = store.saveItem(item, item.id);
     const request = http.expectOne('/api/inventory/items/7');
     expect(request.request.method).toBe('PUT');
+    expect(request.request.body).not.toHaveProperty('id');
     request.flush(item);
     await new Promise((resolve) => setTimeout(resolve));
     http.expectOne('/api/inventory').flush(snapshot);
