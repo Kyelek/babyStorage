@@ -6,6 +6,7 @@ import dev.inventario.database.createDataSource
 import dev.inventario.database.migrate
 import dev.inventario.email.BrevoEmailSender
 import dev.inventario.email.ConsoleEmailSender
+import dev.inventario.inventory.PhotoSigner
 import dev.inventario.security.Vault
 import dev.inventario.support.jdbcUrl
 import io.ktor.server.engine.embeddedServer
@@ -35,7 +36,7 @@ fun main() {
 
     println("PostgreSQL: $url")
     embeddedServer(Netty, port = 8080, host = "127.0.0.1") {
-        configureApi(dataSource, settings, emails)
+        configureApi(dataSource, settings, emails, photos = PhotoSigner.fromEnvironment())
     }.start(wait = true)
 }
 
