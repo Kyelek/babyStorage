@@ -151,6 +151,36 @@ await button('Confirmar borrado').click();
 await link(/Todo 3 cosas/).waitFor();
 step('editar y borrar con confirmación');
 
+// La foto: se queda en el navegador y nada de ella sale por la red
+const sent = [];
+const watch = (request) => sent.push(request);
+page.on('request', watch);
+const png = await page.screenshot();
+await home();
+await link(/Cuna de viaje/).click();
+await page.locator('input[type=file]').setInputFiles({ name: 'cuna.png', mimeType: 'image/png', buffer: png });
+await page.getByAltText('Foto del artículo').waitFor();
+await button('Guardar').click();
+await link(/Cuna de viaje/).locator('img').waitFor();
+await page.reload();
+await link(/Cuna de viaje/).locator('img').waitFor();
+await shot('6-foto');
+page.off('request', watch);
+for (const request of sent) {
+  const url = new URL(request.url());
+  if (url.protocol === 'blob:') continue;
+  const body = request.postData() ?? '';
+  const type = request.headers()['content-type'] ?? '';
+  if (/image|multipart/.test(type) || body.length > 2000) throw new Error(`Se ha enviado algo grande o una imagen: ${url}`);
+  if (request.method() !== 'GET' && url.origin !== new URL(WEB).origin) throw new Error(`Envío fuera de la app: ${url}`);
+}
+await link(/Cuna de viaje/).click();
+await button('Quitar foto').click();
+await button('Guardar').click();
+await link(/Cuna de viaje/).waitFor();
+if (await link(/Cuna de viaje/).locator('img').count()) throw new Error('La foto quitada sigue ahí');
+step('foto guardada solo en el dispositivo, sigue tras recargar y se puede quitar');
+
 await page.setViewportSize({ width: 1280, height: 800 });
 await shot('5-pc');
 await page.setViewportSize({ width: 390, height: 844 });

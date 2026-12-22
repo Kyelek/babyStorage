@@ -1,6 +1,7 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Item, statusLabel } from '../core/inventory.store';
+import { Photos } from '../core/photos';
 
 @Component({
   selector: 'app-item-row',
@@ -8,8 +9,8 @@ import { Item, statusLabel } from '../core/inventory.store';
   template: `
     <a [routerLink]="['/inventario/articulo', item().id]"
       class="flex items-center gap-3 rounded-2xl border border-[#f4d3d6] bg-white px-3 py-2.5">
-      @if (item().photoUrl) {
-        <img [src]="item().photoUrl" alt="" class="h-12 w-12 shrink-0 rounded-xl object-cover">
+      @if (photo(); as url) {
+        <img [src]="url" alt="" class="h-12 w-12 shrink-0 rounded-xl object-cover">
       } @else {
         <span aria-hidden="true" class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-[#e6f0f7] text-lg font-bold">{{ item().name.charAt(0).toUpperCase() }}</span>
       }
@@ -26,7 +27,9 @@ import { Item, statusLabel } from '../core/inventory.store';
   host: { class: 'block' },
 })
 export class ItemRow {
+  private readonly photos = inject(Photos);
   readonly item = input.required<Item>();
+  protected readonly photo = computed(() => this.photos.url(this.item().id));
   protected readonly detail = computed(() => `${this.item().quantity} ud.${this.item().size ? ` · ${this.item().size}` : ''}`);
   protected readonly status = computed(() => statusLabel(this.item().status));
 }

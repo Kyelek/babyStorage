@@ -1,6 +1,7 @@
 import { Component, inject, input, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { InventoryStore } from '../core/inventory.store';
+import { Photos } from '../core/photos';
 import { Submission } from '../core/submission';
 
 /** La cabecera con volver, la carga del inventario y sus avisos. El contenido sale cuando hay datos. */
@@ -36,6 +37,7 @@ import { Submission } from '../core/submission';
 })
 export class PageShell implements OnInit {
   protected readonly store = inject(InventoryStore);
+  private readonly photos = inject(Photos);
   readonly heading = input.required<string>();
   readonly back = input('/inventario');
   readonly submission = input.required<Submission>();
@@ -45,6 +47,9 @@ export class PageShell implements OnInit {
   }
 
   protected load(): Promise<void> {
-    return this.submission().run(() => this.store.load());
+    return this.submission().run(async () => {
+      await this.store.load();
+      await this.photos.load();
+    });
   }
 }
