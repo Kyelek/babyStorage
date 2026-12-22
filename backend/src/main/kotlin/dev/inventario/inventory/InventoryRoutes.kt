@@ -14,18 +14,15 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
-import java.time.Clock
 
 fun Route.inventoryRoutes(
     inventory: InventoryRepository,
     accounts: AccountRepository,
-    photos: PhotoSigner?,
-    clock: Clock,
 ) = route("/api/inventory") {
     suspend fun ApplicationCall.user() = requireAccount(accounts).id
 
     get {
-        call.respond(inventory.snapshot(call.user(), photos != null))
+        call.respond(inventory.snapshot(call.user()))
     }
 
     get("/items") {
@@ -38,13 +35,13 @@ fun Route.inventoryRoutes(
 
     post("/items") {
         val user = call.user()
-        val data = call.receive<ItemData>().validated(photos?.urlPrefix)
+        val data = call.receive<ItemData>().validated()
         call.respond(HttpStatusCode.Created, inventory.addItem(user, data))
     }
 
     put("/items/{id}") {
         val user = call.user()
-        val data = call.receive<ItemData>().validated(photos?.urlPrefix)
+        val data = call.receive<ItemData>().validated()
         call.respond(inventory.updateItem(user, call.id("id"), data))
     }
 
@@ -85,12 +82,6 @@ fun Route.inventoryRoutes(
         call.respond(HttpStatusCode.NoContent)
     }
 
-    post("/photo-signature") {
-        val user = call.user()
-        val signer = photos ?: fail(ApiError.PHOTOS_UNAVAILABLE)
-        val folder = "mi-bebe/${inventory.inventoryId(user)}"
-        call.respond(signer.sign(folder, clock.instant().epochSecond))
-    }
 }
 
 private fun ApplicationCall.id(name: String): Long = parameters[name]?.toLongOrNull() ?: fail(ApiError.NOT_FOUND)

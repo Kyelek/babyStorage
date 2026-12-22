@@ -77,7 +77,6 @@ object Items : Table("items") {
     val thanked = bool("thanked")
     val status = varchar("status", 16)
     val notes = varchar("notes", 1000).nullable()
-    val photoUrl = varchar("photo_url", 500).nullable()
     val updatedAt = timestampWithTimeZone("updated_at")
     override val primaryKey = PrimaryKey(id)
 }

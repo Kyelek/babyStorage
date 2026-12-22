@@ -27,7 +27,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -40,10 +39,8 @@ class InventoryRoutesTest {
     @AfterTest
     fun tearDown() = database.close()
 
-    private var signer: PhotoSigner? = PhotoSigner("nube", "clave", "secreto")
-
     private fun api(test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { configureApi(database.postgresDatabase, testSettings(), emails, clock, signer) }
+        application { configureApi(database.postgresDatabase, testSettings(), emails, clock) }
         test()
     }
 
@@ -119,7 +116,7 @@ class InventoryRoutesTest {
 
         val edited: Item = ana.change(
             "/api/inventory/items/${body.id}",
-            """{"name":"Body azul","status":"STORED","thanked":true,"photoUrl":"https://res.cloudinary.com/nube/a.jpg"}""",
+            """{"name":"Body azul","status":"STORED","thanked":true}""",
         ).read()
         assertEquals(ItemStatus.STORED, edited.status)
         assertTrue(edited.thanked)
@@ -138,6 +135,7 @@ class InventoryRoutesTest {
             """{"name":" "}""",
             """{"name":"Body","quantity":-1}""",
             """{"name":"Body","category":"CARS"}""",
+            // Las fotos se quedan en el dispositivo: la API no admite ni su dirección
             """{"name":"Body","photoUrl":"https://example.com/a.jpg"}""",
             """{"name":"${"a".repeat(81)}"}""",
         )) {
@@ -202,26 +200,5 @@ class InventoryRoutesTest {
         )
         assertEquals(HttpStatusCode.NotFound, eva.json("/api/inventory/items", """{"name":"X","sectionIds":[${section.id}]}""").status)
         assertEquals("Cuna", ana.snapshot().items.single().name)
-    }
-
-    @Test
-    fun `photos are signed only when configured`() = api {
-        val signature: PhotoSignature = signedIn("ana").post("/api/inventory/photo-signature").read()
-
-        assertEquals("nube", signature.cloudName)
-        assertEquals(40, signature.signature.length)
-        assertNotNull(PhotoSigner.fromEnvironment(mapOf("CLOUDINARY_CLOUD_NAME" to "a", "CLOUDINARY_API_KEY" to "b", "CLOUDINARY_API_SECRET" to "c")))
-        assertNull(PhotoSigner.fromEnvironment(emptyMap()))
-    }
-
-    @Test
-    fun `without Cloudinary there are no photos`() {
-        signer = null
-        api {
-            val ana = signedIn("ana")
-
-            assertEquals(HttpStatusCode.ServiceUnavailable, ana.post("/api/inventory/photo-signature").status)
-            assertEquals(false, ana.snapshot().photos)
-        }
     }
 }
