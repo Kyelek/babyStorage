@@ -10,7 +10,7 @@ import { Screen } from '../screen';
   selector: 'app-family',
   imports: [Screen],
   template: `
-    <app-screen heading="Compartir" back="/mas" [submission]="submission" [ready]="!!family()" (retry)="load()">
+    <app-screen heading="Compartir" [submission]="submission" [ready]="!!family()" (retry)="load()">
       @if (family(); as f) {
         <section class="flex flex-col gap-1 rounded-[20px] border border-[#f4d3d6] bg-white p-4">
           <h2 class="font-titulo text-xl font-extrabold">{{ alone() ? 'De momento solo estás tú' : 'Compartís el bebé' }}</h2>

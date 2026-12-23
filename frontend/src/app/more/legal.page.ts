@@ -47,7 +47,7 @@ const PRIVACY: Block[] = [
   {
     title: 'Cuánto tiempo',
     text: [
-      'Mientras tengas la cuenta. Puedes corregir tus datos cuando quieras, y borrarlos todos desde Más > Borrar mi cuenta: desaparecen en el momento de la aplicación. Las copias de seguridad técnicas pueden tardar unos días más.',
+      'Mientras tengas la cuenta. Puedes corregir tus datos cuando quieras, y borrarlos todos desde el menú, en Borrar mi cuenta: desaparecen en el momento de la aplicación. Las copias de seguridad técnicas pueden tardar unos días más.',
       'Si compartes el inventario con otra persona, ella conserva lo compartido, también lo que apuntaste tú.',
     ],
   },
@@ -89,7 +89,7 @@ const TERMS: Block[] = [
   selector: 'app-legal',
   imports: [Screen],
   template: `
-    <app-screen [heading]="privacy() ? 'Privacidad' : 'Términos de uso'" [back]="session.account() ? '/mas' : '/registro'">
+    <app-screen [heading]="privacy() ? 'Privacidad' : 'Términos de uso'" [back]="session.account() ? '/inicio' : '/registro'">
       <article class="flex flex-col gap-4 rounded-[20px] border border-[#f4d3d6] bg-white p-4 leading-relaxed">
         <p class="text-sm text-[#5f5866]">Última actualización: {{ updated }}</p>
         @for (block of blocks(); track block.title) {
