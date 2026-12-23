@@ -32,7 +32,7 @@ const home = () => page.goto(`${WEB}/inventario`);
 
 async function code(email) {
   for (let i = 0; i < 40; i++) {
-    const after = readFileSync(API_LOG, 'utf8').split(`Correo para ${email}`).at(-1);
+    const after = readFileSync(API_LOG, 'utf8').split(`Correo para ${email}`).slice(1).at(-1);
     const found = after?.match(/código es (\d{6})/);
     if (found) return found[1];
     await new Promise((r) => setTimeout(r, 500));
