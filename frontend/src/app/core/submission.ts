@@ -11,6 +11,8 @@ const MESSAGES: Record<string, string> = {
   BABY_NOT_FOUND: 'Todavía no hay datos del bebé.',
   UNAUTHENTICATED: 'Tu sesión ha caducado. Vuelve a entrar.',
   NOT_FOUND: 'Eso ya no existe. Recarga la página.',
+  ALREADY_SLEEPING: 'Ya hay un sueño sin terminar. Márcalo como despierto primero.',
+  WRONG_PASSWORD: 'La contraseña no es correcta.',
   SECTION_EXISTS: 'Ya hay una sección con ese nombre.',
 };
 

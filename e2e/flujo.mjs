@@ -32,7 +32,7 @@ const home = () => page.goto(`${WEB}/inventario`);
 
 async function code(email) {
   for (let i = 0; i < 40; i++) {
-    const after = readFileSync(API_LOG, 'utf8').split(`Correo para ${email}`)[1];
+    const after = readFileSync(API_LOG, 'utf8').split(`Correo para ${email}`).at(-1);
     const found = after?.match(/código es (\d{6})/);
     if (found) return found[1];
     await new Promise((r) => setTimeout(r, 500));
@@ -54,7 +54,7 @@ async function register(username) {
   const due = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
   await field('Fecha prevista de parto').fill(due);
   await button('Continuar').click();
-  await button('Inventario').waitFor();
+  await link('Inventario').last().waitFor();
 }
 
 async function newItem(name, { status, giftedBy, section } = {}) {
@@ -72,7 +72,7 @@ const user = `prueba${Date.now() % 1_000_000}`;
 await register(user);
 step('registro, confirmación por correo y datos del bebé');
 
-await button('Inventario').click();
+await link('Inventario').last().click();
 await link(/Bolsa del hospital 0 de 14/).waitFor();
 await link(/Llegada a casa 0 de 11/).waitFor();
 await see('Todavía no hay nada');
@@ -187,7 +187,7 @@ await page.setViewportSize({ width: 390, height: 844 });
 
 await page.goto(`${WEB}/inicio`);
 await button('Menú').click();
-await link('Inventario').click();
+await link('Inventario').first().click();
 await link(/Todo 3 cosas/).waitFor();
 await page.goto(`${WEB}/inicio`);
 await button('Menú').click();
@@ -195,9 +195,66 @@ await button('Salir').click();
 await field('Usuario / Nombre').fill(user);
 await field('Contraseña').fill(password);
 await button('Entrar').click();
-await button('Inventario').click();
+await link('Inventario').last().click();
 await link(/Todo 3 cosas/).waitFor();
 step('menú, salir, volver a entrar y los datos siguen');
+
+// Lo que falta del inicio: diario y citas
+const start = () => page.goto(`${WEB}/inicio`);
+await start();
+await see('Todavía no has apuntado nada');
+await link('Tomas').click();
+await page.getByRole('radio', { name: 'Biberón' }).click();
+await field('Cantidad en ml').fill('120');
+await button('Guardar').click();
+await button(/Cambiar Biberón · 120 ml/).click();
+await field('Cantidad en ml').fill('90');
+await button('Guardar').click();
+await button(/Cambiar Biberón · 90 ml/).waitFor();
+await shot('7-tomas');
+await start();
+await link('Pañales').click();
+await page.getByRole('radio', { name: 'Las dos' }).click();
+await button('Guardar').click();
+await button(/Pañal · Las dos/).waitFor();
+await start();
+await link('Peso').click();
+await button('Guardar').click();
+await see('Escribe el peso en kilos');
+await field('Peso en kilos').fill('3,45');
+await button('Guardar').click();
+await button(/3,45 kg/).waitFor();
+await start();
+await link('Sueño').click();
+await button('Se ha dormido ahora').click();
+await see('Durmiendo desde las');
+await shot('8-sueno');
+await start();
+await see('Durmiendo desde las');
+await see('Biberón · 90 ml');
+await shot('9-inicio');
+await link('Sueño').click();
+await button('Se ha despertado').click();
+await button('Se ha dormido ahora').waitFor();
+await button(/Sueño · 0 min/).click();
+await button('Borrar').click();
+await button('Confirmar borrado').click();
+await see('Todavía no has apuntado ningún sueño');
+step('tomas, pañales, peso y sueño: apuntar, cambiar y borrar; el inicio lo enseña');
+
+await start();
+await link('Citas del médico').click();
+await field('Para qué es').fill('Vacunas');
+await field('Cuándo').fill(`${new Date(Date.now() + 9 * 86_400_000).toISOString().slice(0, 10)}T09:30`);
+await field('Dónde').fill('Centro de salud');
+await button('Guardar').click();
+await see('Próximas');
+await shot('10-citas');
+await button('Cambiar Vacunas').click();
+await field('Cuándo').fill('2026-01-10T09:30');
+await button('Guardar').click();
+await see('Pasadas');
+step('citas: crear y mover');
 
 const mine = await (await page.request.get(`${WEB}/api/inventory`)).json();
 page = await open();
@@ -206,7 +263,42 @@ await home();
 await link(/Todo 0 cosas/).waitFor();
 const foreign = await page.request.delete(`${WEB}/api/inventory/items/${mine.items[0].id}`);
 if (foreign.status() !== 404) throw new Error(`Se ha podido tocar un artículo ajeno: ${foreign.status()}`);
+const records = await (await page.request.get(`${WEB}/api/log?kind=WEIGHT`)).json();
+if (records.length) throw new Error('Se ven los apuntes de otra cuenta');
 step('otra cuenta no ve ni puede borrar lo ajeno');
+
+// La contraseña olvidada y el final de la cuenta
+page = await open();
+await page.goto(`${WEB}/entrar`);
+await link('He olvidado mi usuario o mi contraseña').click();
+await field('Email').fill(`${user}@example.com`);
+await button('Enviar código').click();
+await field('Contraseña nueva').fill('otra-clave-456');
+await field('Código').fill(await code(`${user}@example.com`));
+await button('Cambiar contraseña').click();
+await link('Más').click();
+await see(user);
+await shot('11-mas');
+step('contraseña olvidada: código por correo y contraseña nueva');
+
+await link('Privacidad').click();
+await see('Las fotos no salen de tu dispositivo');
+await link('Volver').click();
+await button('Borrar mi cuenta').click();
+await page.getByLabel('Escribe tu contraseña para confirmarlo').fill(password);
+await button('Borrar para siempre').click();
+await see('La contraseña no es correcta');
+await page.getByLabel('Escribe tu contraseña para confirmarlo').fill('otra-clave-456');
+await shot('12-borrar');
+await button('Borrar para siempre').click();
+await button('Crear cuenta').waitFor();
+await shot('13-registro');
+await link('Ya tengo cuenta').click();
+await field('Usuario / Nombre').fill(user);
+await field('Contraseña').fill('otra-clave-456');
+await button('Entrar').click();
+await see('no son correctos');
+step('privacidad y borrar la cuenta, con la contraseña correcta');
 
 await browser.close();
 if (errors.length) throw new Error(`Errores en la consola:\n${errors.join('\n')}`);
