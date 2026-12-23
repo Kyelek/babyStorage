@@ -10,7 +10,14 @@ import { Submission } from './core/submission';
 
 type Tile = { label: string; icon: string; color: string; url: string; wide?: boolean };
 
-// Accesos del diseño.
+const LINKS = [
+  { label: 'Datos del bebé', url: '/bebe' },
+  { label: 'Compartir con otra persona', url: '/familia' },
+  { label: 'Privacidad', url: '/privacidad' },
+  { label: 'Términos de uso', url: '/terminos' },
+];
+
+// Accesos del diseño: el día a día arriba y lo demás debajo.
 const TILES: Tile[] = [
   { label: 'Tomas', icon: 'tomas', color: 'bg-[#f9dde1]', url: '/diario/tomas' },
   { label: 'Sueño', icon: 'sueno', color: 'bg-[#cfe2ee]', url: '/diario/sueno' },
@@ -18,7 +25,6 @@ const TILES: Tile[] = [
   { label: 'Inventario', icon: 'inventario', color: 'bg-[#e6f0f7]', url: '/inventario' },
   { label: 'Peso', icon: 'peso', color: 'bg-[#f4e1e6]', url: '/diario/peso' },
   { label: 'Citas del médico', icon: 'citas', color: 'bg-[#d9e9f4]', url: '/citas' },
-  { label: 'Más', icon: 'mas', color: 'bg-[#fbdfe2]', url: '/mas', wide: true },
 ];
 
 @Component({
@@ -37,9 +43,11 @@ const TILES: Tile[] = [
         <nav class="mx-auto max-w-[640px] px-3 pb-3">
           <div class="flex flex-col overflow-hidden rounded-2xl border border-[#f4d3d6] bg-white">
             <p class="px-4 pt-3 text-sm text-[#5f5866]">Hola, {{ session.account()?.username }}</p>
-            <a routerLink="/inventario" class="flex min-h-12 items-center px-4 font-semibold">Inventario</a>
-            <a routerLink="/bebe" class="flex min-h-12 items-center px-4 font-semibold">Datos del bebé</a>
+            @for (link of links; track link.url) {
+              <a [routerLink]="link.url" class="flex min-h-12 items-center px-4 font-semibold">{{ link.label }}</a>
+            }
             <button type="button" (click)="logout()" class="flex min-h-12 items-center px-4 text-left font-semibold text-[#8a4a58]">Salir</button>
+            <a routerLink="/borrar-cuenta" class="flex min-h-12 items-center border-t border-[#f4d3d6] px-4 text-sm text-red-700">Borrar mi cuenta</a>
           </div>
         </nav>
       }
@@ -69,11 +77,10 @@ const TILES: Tile[] = [
           <p role="alert" class="text-center text-sm text-red-700">{{ submission.error() }}</p>
         }
 
-        <section aria-label="Accesos" class="grid grid-cols-4 gap-2">
+        <section aria-label="Accesos" class="grid grid-cols-3 gap-2">
           @for (tile of tiles; track tile.label) {
             <a [routerLink]="tile.url"
-              class="flex min-h-[86px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-center text-sm font-bold leading-tight {{ tile.color }}"
-              [class.col-span-2]="tile.wide">
+              class="flex min-h-[92px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-center text-sm font-bold leading-tight {{ tile.color }}">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2f2a33" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 @switch (tile.icon) {
                   @case ('tomas') { <path d="M10 2h4M10.5 2v3M13.5 2v3M9 7.5A2.5 2.5 0 0 1 11.5 5h1A2.5 2.5 0 0 1 15 7.5V20a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z" /><path d="M9 12h3M9 15.5h3" /> }
@@ -82,7 +89,6 @@ const TILES: Tile[] = [
                   @case ('inventario') { <rect x="3" y="4" width="18" height="5" rx="1" /><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" /> }
                   @case ('peso') { <rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8.5 10a4 4 0 0 1 7 0M12 10l1.5-2" /> }
                   @case ('citas') { <rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M12 10.5v6M9 13.5h6" /> }
-                  @case ('mas') { <rect x="4" y="4" width="6.5" height="6.5" rx="1" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1" /> }
                 }
               </svg>
               {{ tile.label }}
@@ -139,6 +145,7 @@ export class HomePage implements OnInit {
   private readonly exit = inject(Exit);
   protected readonly submission = new Submission();
   protected readonly tiles = TILES;
+  protected readonly links = LINKS;
   protected readonly menu = signal(false);
   protected readonly summary = signal<Summary | null>(null);
   protected readonly failed = signal(false);

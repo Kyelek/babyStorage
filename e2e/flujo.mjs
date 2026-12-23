@@ -55,7 +55,7 @@ async function register(username) {
   const due = new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10);
   await field('Fecha prevista de parto').fill(due);
   await button('Continuar').click();
-  await link('Inventario').last().waitFor();
+  await link('Inventario').waitFor();
 }
 
 async function newItem(name, { status, giftedBy, section } = {}) {
@@ -73,7 +73,7 @@ const user = `prueba${Date.now() % 1_000_000}`;
 await register(user);
 step('registro, confirmación por correo y datos del bebé');
 
-await link('Inventario').last().click();
+await link('Inventario').click();
 await link(/Bolsa del hospital 0 de 14/).waitFor();
 await link(/Llegada a casa 0 de 11/).waitFor();
 await see('Todavía no hay nada');
@@ -188,7 +188,7 @@ await page.setViewportSize({ width: 390, height: 844 });
 
 await page.goto(`${WEB}/inicio`);
 await button('Menú').click();
-await link('Inventario').first().click();
+await link('Inventario').click();
 await link(/Todo 3 cosas/).waitFor();
 await page.goto(`${WEB}/inicio`);
 await button('Menú').click();
@@ -196,9 +196,9 @@ await button('Salir').click();
 await field('Usuario / Nombre').fill(user);
 await field('Contraseña').fill(password);
 await button('Entrar').click();
-await link('Inventario').last().click();
+await link('Inventario').click();
 await link(/Todo 3 cosas/).waitFor();
-step('menú, salir, volver a entrar y los datos siguen');
+step('inventario, salir, volver a entrar y los datos siguen');
 
 // Lo que falta del inicio: diario y citas
 const start = () => page.goto(`${WEB}/inicio`);
@@ -273,7 +273,7 @@ step('otra cuenta no ve ni puede borrar lo ajeno');
 // Compartir, con los dos navegadores abiertos a la vez y sin recargar ninguno
 page = first;
 await start();
-await link('Más').click();
+await button('Menú').click();
 await link('Compartir con otra persona').click();
 await see('De momento solo estás tú');
 await button('Crear enlace de invitación').click();
@@ -307,7 +307,7 @@ await newItem('Hamaca');
 page = first;
 await link(/Todo 4 cosas/).waitFor();
 await start();
-await link('Más').click();
+await button('Menú').click();
 await link('Compartir con otra persona').click();
 await see('Compartís el bebé');
 await button('Quitar').click();
@@ -330,15 +330,16 @@ await button('Enviar código').click();
 await field('Contraseña nueva').fill('otra-clave-456');
 await field('Código').fill(await code(`${user}@example.com`, 2));
 await button('Cambiar contraseña').click();
-await link('Más').click();
-await see(user);
-await shot('11-mas');
+await button('Menú').click();
+await see(`Hola, ${user}`);
+await shot('11-menu');
 step('contraseña olvidada: código por correo y contraseña nueva');
 
 await link('Privacidad').click();
 await see('Las fotos no salen de tu dispositivo');
 await link('Volver').click();
-await button('Borrar mi cuenta').click();
+await button('Menú').click();
+await link('Borrar mi cuenta').click();
 await page.getByLabel('Escribe tu contraseña para confirmarlo').fill(password);
 await button('Borrar para siempre').click();
 await see('La contraseña no es correcta');
