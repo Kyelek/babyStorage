@@ -14,8 +14,8 @@ import { InventoryPage } from './inventory/inventory.page';
 import { ItemPage } from './inventory/item.page';
 import { ListPage } from './inventory/list.page';
 import { SectionPage } from './inventory/section.page';
+import { DeleteAccountPage } from './more/delete-account.page';
 import { LegalPage } from './more/legal.page';
-import { MorePage } from './more/more.page';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'registro' },
@@ -34,7 +34,7 @@ export const routes: Routes = [
   { path: 'citas', component: AppointmentsPage, canActivate: [authGuard] },
   { path: 'familia', component: FamilyPage, canActivate: [authGuard] },
   { path: 'unirse', component: JoinPage, canActivate: [joinGuard] },
-  { path: 'mas', component: MorePage, canActivate: [authGuard] },
+  { path: 'borrar-cuenta', component: DeleteAccountPage, canActivate: [authGuard] },
   { path: 'inventario', component: InventoryPage, canActivate: [authGuard] },
   { path: 'inventario/lista/:view', component: ListPage, canActivate: [authGuard] },
   { path: 'inventario/seccion/:id', component: SectionPage, canActivate: [authGuard] },
