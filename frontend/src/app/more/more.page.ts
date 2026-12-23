@@ -7,6 +7,7 @@ import { Screen } from '../screen';
 
 const LINKS = [
   { label: 'Datos del bebé', url: '/bebe' },
+  { label: 'Compartir con otra persona', url: '/familia' },
   { label: 'Privacidad', url: '/privacidad' },
   { label: 'Términos de uso', url: '/terminos' },
 ];
