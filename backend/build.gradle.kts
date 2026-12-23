@@ -25,6 +25,7 @@ dependencies {
     implementation(libs.bcrypt)
     implementation(libs.ktor.server.status.pages)
     implementation(libs.ktor.server.body.limit)
+    implementation(libs.ktor.server.websockets)
     implementation(libs.flyway.core)
     implementation(libs.flyway.postgresql)
     implementation(libs.hikari)
