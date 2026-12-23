@@ -32,6 +32,8 @@ import io.ktor.server.testing.testApplication
 import io.ktor.websocket.Frame
 import io.ktor.websocket.readText
 import io.ktor.websocket.send
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -117,7 +119,11 @@ class FamilyRoutesTest {
     }
 
     private suspend fun DefaultClientWebSocketSession.next(): String =
-        withTimeout(10_000) { (incoming.receive() as Frame.Text).readText() }
+        realTimeout { (incoming.receive() as Frame.Text).readText() }
+
+    /** Off the clock of the test, which skips every wait. */
+    private suspend fun <T> realTimeout(block: suspend () -> T): T =
+        withContext(Dispatchers.Default) { withTimeout(10_000) { block() } }
 
     @Test
     fun `sharing needs a session`() = api {
@@ -301,7 +307,7 @@ class FamilyRoutesTest {
             var ready = false
             sockets.webSocket("/api/live") {
                 send(value)
-                ready = (withTimeout(10_000) { incoming.receiveCatching().getOrNull() } as? Frame.Text)?.readText() == "ready"
+                ready = (realTimeout { incoming.receiveCatching().getOrNull() } as? Frame.Text)?.readText() == "ready"
             }
             return ready
         }
