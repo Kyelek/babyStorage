@@ -30,9 +30,10 @@ const shot = (name) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage:
 const step = (text) => console.log(`✓ ${text}`);
 const home = () => page.goto(`${WEB}/inventario`);
 
-async function code(email) {
+/** El código del correo número `nth` que ha recibido esa cuenta. */
+async function code(email, nth = 1) {
   for (let i = 0; i < 40; i++) {
-    const after = readFileSync(API_LOG, 'utf8').split(`Correo para ${email}`).slice(1).at(-1);
+    const after = readFileSync(API_LOG, 'utf8').split(`Correo para ${email}`)[nth];
     const found = after?.match(/código es (\d{6})/);
     if (found) return found[1];
     await new Promise((r) => setTimeout(r, 500));
@@ -274,7 +275,7 @@ await link('He olvidado mi usuario o mi contraseña').click();
 await field('Email').fill(`${user}@example.com`);
 await button('Enviar código').click();
 await field('Contraseña nueva').fill('otra-clave-456');
-await field('Código').fill(await code(`${user}@example.com`));
+await field('Código').fill(await code(`${user}@example.com`, 2));
 await button('Cambiar contraseña').click();
 await link('Más').click();
 await see(user);
