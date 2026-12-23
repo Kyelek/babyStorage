@@ -258,7 +258,9 @@ await see('Pasadas');
 step('citas: crear y mover');
 
 const mine = await (await page.request.get(`${WEB}/api/inventory`)).json();
+const first = page;
 page = await open();
+const second = page;
 await register(`otra${Date.now() % 1_000_000}`);
 await home();
 await link(/Todo 0 cosas/).waitFor();
@@ -267,6 +269,57 @@ if (foreign.status() !== 404) throw new Error(`Se ha podido tocar un artículo a
 const records = await (await page.request.get(`${WEB}/api/log?kind=WEIGHT`)).json();
 if (records.length) throw new Error('Se ven los apuntes de otra cuenta');
 step('otra cuenta no ve ni puede borrar lo ajeno');
+
+// Compartir, con los dos navegadores abiertos a la vez y sin recargar ninguno
+page = first;
+await start();
+await link('Más').click();
+await link('Compartir con otra persona').click();
+await see('De momento solo estás tú');
+await button('Crear enlace de invitación').click();
+const invitation = await page.getByText('/unirse#').innerText();
+await shot('14-compartir');
+page = second;
+await page.goto(invitation.trim());
+await see(`${user} te invita`);
+await see('no se puede deshacer');
+await shot('15-unirse');
+await button('Aceptar y juntar').click();
+await see('Biberón · 90 ml');
+page = first;
+await see('Compartís el bebé');
+await shot('16-compartiendo');
+await start();
+await see('Biberón · 90 ml');
+page = second;
+await link('Tomas').click();
+await page.getByRole('radio', { name: 'Biberón' }).click();
+await field('Cantidad en ml').fill('55');
+await button('Guardar').click();
+page = first;
+await see('Biberón · 55 ml');
+step('compartir: la otra persona acepta y lo que apunta aparece al momento');
+
+await home();
+await link(/Todo 3 cosas/).waitFor();
+page = second;
+await newItem('Hamaca');
+page = first;
+await link(/Todo 4 cosas/).waitFor();
+await start();
+await link('Más').click();
+await link('Compartir con otra persona').click();
+await see('Compartís el bebé');
+await button('Quitar').click();
+await button('Confirmar: quitar').click();
+await see('De momento solo estás tú');
+page = second;
+// Se queda sin bebé: la app lo nota sola y vuelve a pedir sus datos
+await see('Háblanos de tu bebé');
+if ((await (await page.request.get(`${WEB}/api/inventory`)).json()).items.length) throw new Error('Sigue viendo lo compartido');
+await page.goto(invitation.trim());
+await see('ya se ha usado');
+step('inventario en directo, quitar a la otra persona y enlace de un solo uso');
 
 // La contraseña olvidada y el final de la cuenta
 page = await open();

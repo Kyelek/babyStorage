@@ -12,6 +12,10 @@ const MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: 'Tu sesión ha caducado. Vuelve a entrar.',
   NOT_FOUND: 'Eso ya no existe. Recarga la página.',
   ALREADY_SLEEPING: 'Ya hay un sueño sin terminar. Márcalo como despierto primero.',
+  INVITATION_INVALID: 'Ese enlace ya se ha usado, ha caducado o se ha anulado. Pide otro.',
+  OWN_INVITATION: 'Este enlace lo has creado tú: envíaselo a la otra persona.',
+  ALREADY_SHARING: 'Ya compartes un bebé. Para aceptar otra invitación, deja de compartir desde Más > Compartir.',
+  FAMILY_FULL: 'Ese bebé ya lo comparten dos personas, que es el máximo.',
   WRONG_PASSWORD: 'La contraseña no es correcta.',
   SECTION_EXISTS: 'Ya hay una sección con ese nombre.',
 };
