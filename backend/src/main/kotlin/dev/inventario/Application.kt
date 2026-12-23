@@ -38,8 +38,6 @@ import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.response.respond
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.WebSockets
-import io.ktor.server.websocket.pingPeriodMillis
-import io.ktor.server.websocket.timeoutMillis
 import org.jetbrains.exposed.v1.jdbc.Database
 import java.time.Clock
 import javax.sql.DataSource
