@@ -100,17 +100,68 @@ fun Route.authRoutes(
         call.respond(account)
     }
 
+    post("/password/forgot") {
+        val email = call.receive<ForgotPasswordRequest>().validated().email
+        val token = newToken()
+        val code = newCode()
+        val emailHash = vault.fingerprint("email:$email")
+        val username = repository.startRecovery(token, emailHash, vault.fingerprint("code:$code"))
+        try {
+            if (username != null) {
+                emails.send(
+                    email,
+                    "Cambia tu contraseña de Mi bebé y yo",
+                    "Tu código es $code\n\nTu usuario es $username. El código caduca en 15 minutos. " +
+                        "Si no lo has pedido, ignora este mensaje: tu contraseña no cambia.",
+                )
+            } else {
+                emails.send(
+                    email,
+                    "No tienes cuenta en Mi bebé y yo",
+                    "Alguien ha pedido cambiar la contraseña de este correo, pero no tiene ninguna cuenta. " +
+                        "Si has sido tú, prueba con otro correo o crea una cuenta.",
+                )
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            call.application.log.error("Could not send the recovery email: ${e.message}")
+            repository.cancelRecovery(token, emailHash)
+            fail(ApiError.EMAIL_UNAVAILABLE)
+        }
+        call.respond(HttpStatusCode.Accepted, ForgotPasswordResponse(token))
+    }
+
+    post("/password/reset") {
+        val request = call.receive<ResetPasswordRequest>().validated()
+        val session = newToken()
+        val account = repository.resetPassword(
+            request.recoveryToken,
+            vault.fingerprint("code:${request.code.trim()}"),
+            hashing { Passwords.hash(request.password) },
+            session,
+        )
+        limiter.reset(account.username.lowercase())
+        call.setSession(session, settings)
+        call.respond(account)
+    }
+
     post("/logout") {
         call.request.cookies[SESSION_COOKIE]?.let { repository.deleteSession(it) }
-        call.response.cookies.append(sessionCookie("", maxAge = 0, settings))
+        call.clearSession(settings)
         call.respond(HttpStatusCode.NoContent)
     }
 }
 
-private suspend fun <T> hashing(block: () -> T): T = withContext(Dispatchers.Default) { block() }
+/** bcrypt is slow on purpose, so it stays off the threads that answer requests. */
+suspend fun <T> hashing(block: () -> T): T = withContext(Dispatchers.Default) { block() }
 
 private fun ApplicationCall.setSession(token: String, settings: AuthSettings) {
     response.cookies.append(sessionCookie(token, SESSION_LIFETIME.seconds.toInt(), settings))
+}
+
+fun ApplicationCall.clearSession(settings: AuthSettings) {
+    response.cookies.append(sessionCookie("", maxAge = 0, settings))
 }
 
 // Lax keeps other sites from using the session in their requests

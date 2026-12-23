@@ -295,4 +295,98 @@ class AuthRoutesTest {
         sql("UPDATE users SET role = 'ADMIN'")
         assertEquals(HttpStatusCode.OK, client.get("/admin").status)
     }
+
+    private suspend fun HttpClient.forgot(email: String = "ana@example.com") =
+        send("/api/auth/password/forgot", """{"email":"$email"}""")
+
+    private suspend fun HttpClient.reset(token: String, code: String, password: String = "otra-contraseña") =
+        send("/api/auth/password/reset", """{"recoveryToken":"$token","code":"$code","password":"$password"}""")
+
+    private suspend fun HttpResponse.recoveryToken() =
+        Json.parseToJsonElement(bodyAsText()).jsonObject.getValue("recoveryToken").jsonPrimitive.content
+
+    @Test
+    fun `a forgotten password is changed with the emailed code, closing the other sessions`() = api { client ->
+        client.createAccount()
+
+        val asked = client.forgot(" ANA@example.com ")
+        assertEquals(HttpStatusCode.Accepted, asked.status)
+        assertContains(emails.sent.last().text, "Tu usuario es Ana")
+        val token = asked.recoveryToken()
+        client.reset(token, emails.lastCode(), password = "corta").assertError(HttpStatusCode.BadRequest, "INVALID_DATA")
+
+        assertEquals(HttpStatusCode.OK, client.reset(token, emails.lastCode()).status)
+        assertEquals("1", value("SELECT count(*) FROM sessions"))
+        assertEquals(HttpStatusCode.OK, client.get("/api/me").status)
+        client.login().assertError(HttpStatusCode.Unauthorized, "INVALID_CREDENTIALS")
+        assertEquals(HttpStatusCode.OK, client.login(password = "otra-contraseña").status)
+        client.reset(token, emails.lastCode()).assertError(HttpStatusCode.BadRequest, "INVALID_CODE")
+    }
+
+    @Test
+    fun `recovering an email without account gets the same answer but no code`() = api { client ->
+        val asked = client.forgot("nadie@example.com")
+
+        assertEquals(HttpStatusCode.Accepted, asked.status)
+        assertContains(emails.sent.last().subject, "No tienes cuenta")
+        client.reset(asked.recoveryToken(), "000000").assertError(HttpStatusCode.BadRequest, "INVALID_CODE")
+        client.forgot("nadie@example.com").assertError(HttpStatusCode.TooManyRequests, "TOO_MANY_ATTEMPTS")
+        client.forgot("no-es-un-correo").assertError(HttpStatusCode.BadRequest, "INVALID_DATA")
+    }
+
+    @Test
+    fun `a recovery code dies after five wrong tries or fifteen minutes`() = api { client ->
+        client.createAccount()
+        val token = client.forgot().recoveryToken()
+        val code = emails.lastCode()
+        val wrong = if (code == "000000") "111111" else "000000"
+        repeat(5) { client.reset(token, wrong).assertError(HttpStatusCode.BadRequest, "INVALID_CODE") }
+        client.reset(token, code).assertError(HttpStatusCode.TooManyRequests, "TOO_MANY_ATTEMPTS")
+
+        clock.advance(Duration.ofMinutes(2))
+        val second = client.forgot().recoveryToken()
+        clock.advance(Duration.ofMinutes(16))
+        client.reset(second, emails.lastCode()).assertError(HttpStatusCode.BadRequest, "INVALID_CODE")
+        assertEquals(HttpStatusCode.OK, client.login().status)
+    }
+
+    @Test
+    fun `a recovery email that fails can be asked for again at once`() = api { client ->
+        client.createAccount()
+        emails.broken = true
+        client.forgot().assertError(HttpStatusCode.ServiceUnavailable, "EMAIL_UNAVAILABLE")
+
+        emails.broken = false
+        assertEquals(HttpStatusCode.Accepted, client.forgot().status)
+    }
+
+    @Test
+    fun `deleting the account needs the password and leaves nothing behind`() = api { client ->
+        client.send("/api/me/delete", """{"password":"contraseña-larga"}""")
+            .assertError(HttpStatusCode.Unauthorized, "UNAUTHENTICATED")
+        client.createAccount()
+        client.get("/api/inventory")
+
+        client.send("/api/me/delete", """{"password":"no-es-esta"}""").assertError(HttpStatusCode.Forbidden, "WRONG_PASSWORD")
+        assertEquals("1", value("SELECT count(*) FROM users"))
+
+        assertEquals(HttpStatusCode.NoContent, client.send("/api/me/delete", """{"password":"contraseña-larga"}""").status)
+        listOf("users", "sessions", "inventories", "sections", "section_entries").forEach {
+            assertEquals("0", value("SELECT count(*) FROM $it"), it)
+        }
+        assertEquals(HttpStatusCode.Unauthorized, client.get("/api/me").status)
+    }
+
+    @Test
+    fun `a shared inventory survives when one of its members leaves`() = api { client ->
+        client.createAccount()
+        client.get("/api/inventory")
+        sql("INSERT INTO users (username, email_hash, password_hash) VALUES ('Luis', 'x', 'x')")
+        sql("INSERT INTO inventory_members (inventory_id, user_id) SELECT 1, id FROM users WHERE username = 'Luis'")
+
+        client.send("/api/me/delete", """{"password":"contraseña-larga"}""")
+
+        assertEquals("1", value("SELECT count(*) FROM inventories"))
+        assertEquals("1", value("SELECT count(*) FROM inventory_members"))
+    }
 }
