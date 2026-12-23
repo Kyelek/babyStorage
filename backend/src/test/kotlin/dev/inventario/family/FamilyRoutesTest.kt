@@ -4,7 +4,6 @@ import dev.inventario.configureApi
 import dev.inventario.inventory.Item
 import dev.inventario.inventory.Section
 import dev.inventario.inventory.Snapshot
-import dev.inventario.live.LiveTicket
 import dev.inventario.log.LogRecord
 import dev.inventario.support.RecordingEmailSender
 import dev.inventario.support.TestClock
@@ -14,9 +13,6 @@ import dev.inventario.support.testSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.cookies.HttpCookies
-import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
-import io.ktor.client.plugins.websocket.WebSockets
-import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.post
@@ -29,12 +25,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
-import io.ktor.websocket.Frame
-import io.ktor.websocket.readText
-import io.ktor.websocket.send
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -51,13 +41,12 @@ class FamilyRoutesTest {
     private val emails = RecordingEmailSender()
     // 2026-12-21 at noon, UTC
     private val clock = TestClock()
-    private var publicUrl: String? = null
 
     @AfterTest
     fun tearDown() = database.close()
 
     private fun api(test: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
-        application { configureApi(database.postgresDatabase, testSettings(), emails, clock, publicUrl) }
+        application { configureApi(database.postgresDatabase, testSettings(), emails, clock) }
         test()
     }
 
@@ -104,26 +93,6 @@ class FamilyRoutesTest {
         assertEquals("""{"error":"$error"}""", bodyAsText())
         assertEquals(status, this.status)
     }
-
-    /** Listens as [user] while [test] runs. */
-    private suspend fun ApplicationTestBuilder.listening(
-        user: HttpClient,
-        test: suspend DefaultClientWebSocketSession.() -> Unit,
-    ) {
-        val ticket: LiveTicket = user.post("/api/live/ticket").read()
-        createClient { install(WebSockets) }.webSocket("/api/live") {
-            send(ticket.ticket)
-            assertEquals("ready", next())
-            test()
-        }
-    }
-
-    private suspend fun DefaultClientWebSocketSession.next(): String =
-        realTimeout { (incoming.receive() as Frame.Text).readText() }
-
-    /** Off the clock of the test, which skips every wait. */
-    private suspend fun <T> realTimeout(block: suspend () -> T): T =
-        withContext(Dispatchers.Default) { withTimeout(10_000) { block() } }
 
     @Test
     fun `sharing needs a session`() = api {
@@ -252,70 +221,5 @@ class FamilyRoutesTest {
 
         assertTrue(luis.snapshot().items.isEmpty())
         assertEquals(1, ana.snapshot().items.size)
-    }
-
-    @Test
-    fun `changes reach the other person at once, and nobody else`() = api {
-        val ana = signedIn("ana")
-        val luis = signedIn("luis")
-        val eva = signedIn("eva")
-        val token = ana.invite()
-
-        listening(ana) {
-            luis.join(token)
-            assertEquals(setOf("inventory", "log", "appointments", "baby", "family"), List(5) { next() }.toSet())
-
-            eva.json("/api/inventory/items", """{"name":"Ajeno"}""")
-            luis.get("/api/inventory")
-            luis.json("/api/inventory/items", """{"name":" "}""")
-            luis.json("/api/log", """{"kind":"DIAPER","startedAt":"2026-12-21T11:00:00Z","detail":"WET"}""")
-            // Neither what Eva did, nor reading, nor what was rejected
-            assertEquals("log", next())
-            luis.json("/api/inventory/items", """{"name":"Cuna"}""")
-            assertEquals("inventory", next())
-
-            luis.json("/api/me/delete", """{"password":"contraseña-larga"}""")
-            assertEquals("family", next())
-        }
-    }
-
-    @Test
-    fun `whoever is taken out is told and hears nothing more`() = api {
-        val ana = signedIn("ana")
-        val luis = signedIn("luis")
-        val luisId = luis.join(ana.invite()).read<Family>().members.last().id
-
-        listening(luis) {
-            ana.delete("/api/family/members/$luisId")
-            assertEquals("moved", next())
-            ana.json("/api/inventory/items", """{"name":"Cuna"}""")
-            luis.json("/api/log", """{"kind":"DIAPER","startedAt":"2026-12-21T11:00:00Z","detail":"WET"}""")
-            assertEquals("log", next())
-        }
-    }
-
-    @Test
-    fun `a live connection needs a fresh ticket, which works once`() = api {
-        publicUrl = "https://api.example.com"
-        val ana = signedIn("ana")
-        val ticket: LiveTicket = ana.post("/api/live/ticket").read()
-        assertEquals("wss://api.example.com/api/live", ticket.url)
-        val expired: LiveTicket = ana.post("/api/live/ticket").read()
-        val sockets = createClient { install(WebSockets) }
-
-        suspend fun accepts(value: String): Boolean {
-            var ready = false
-            sockets.webSocket("/api/live") {
-                send(value)
-                ready = (realTimeout { incoming.receiveCatching().getOrNull() } as? Frame.Text)?.readText() == "ready"
-            }
-            return ready
-        }
-
-        assertTrue(accepts(ticket.ticket))
-        assertEquals(false, accepts(ticket.ticket))
-        assertEquals(false, accepts("inventado"))
-        clock.advance(Duration.ofMinutes(1))
-        assertEquals(false, accepts(expired.ticket))
     }
 }
