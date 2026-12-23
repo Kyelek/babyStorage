@@ -40,6 +40,7 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
 }
 
 // The API on an embedded PostgreSQL, for development without Docker
