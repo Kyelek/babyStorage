@@ -18,6 +18,10 @@ enum class ApiError(val status: HttpStatusCode) {
     SECTION_EXISTS(HttpStatusCode.Conflict),
     ALREADY_SLEEPING(HttpStatusCode.Conflict),
     WRONG_PASSWORD(HttpStatusCode.Forbidden),
+    INVITATION_INVALID(HttpStatusCode.NotFound),
+    OWN_INVITATION(HttpStatusCode.Conflict),
+    ALREADY_SHARING(HttpStatusCode.Conflict),
+    FAMILY_FULL(HttpStatusCode.Conflict),
 }
 
 class ApiException(val error: ApiError) : RuntimeException(error.name)
