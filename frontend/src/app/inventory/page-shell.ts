@@ -1,5 +1,6 @@
 import { Component, inject, input, OnInit } from '@angular/core';
 import { InventoryStore } from '../core/inventory.store';
+import { Live } from '../core/live';
 import { Photos } from '../core/photos';
 import { Submission } from '../core/submission';
 import { Screen } from '../screen';
@@ -21,6 +22,10 @@ export class PageShell implements OnInit {
   readonly heading = input.required<string>();
   readonly back = input('/inventario');
   readonly submission = input.required<Submission>();
+
+  constructor() {
+    inject(Live).on('inventory', () => this.store.load());
+  }
 
   ngOnInit(): void {
     void this.load();

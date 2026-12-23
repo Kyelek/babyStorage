@@ -16,6 +16,7 @@ describe('acceso', () => {
 
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting()],
     });
@@ -24,9 +25,11 @@ describe('acceso', () => {
 
   // Al abrir el inicio también se pide el resumen del día
   const summaries = () => http.match((r) => r.url === '/api/log/summary');
+  const tickets = () => http.match('/api/live/ticket');
 
   afterEach(() => {
     summaries();
+    tickets();
     http.verify();
   });
 
@@ -100,6 +103,28 @@ describe('acceso', () => {
 
     expect(harness.routeNativeElement?.textContent).toContain('1 h 20 min');
     expect(harness.routeNativeElement?.textContent).toContain('Biberón · 120 ml');
+  });
+
+  it('con una invitación y sin sesión, pide crear la cuenta y la recuerda', async () => {
+    const harness = await open('/unirse#pase');
+
+    expect(TestBed.inject(Router).url).toBe('/registro');
+    expect(harness.routeNativeElement?.textContent).toContain('Te han invitado');
+    expect(localStorage.getItem('invitacion')).toBe('pase');
+  });
+
+  it('con una invitación pendiente la enseña antes de pedir los datos del bebé', async () => {
+    localStorage.setItem('invitacion', 'pase');
+    const opening = open('/inicio', true);
+    const request = await pending('/api/family/invitation/check');
+    expect(request.request.body).toEqual({ token: 'pase' });
+    request.flush({ invitedBy: 'Ana', babyName: 'Lucía', hasData: true });
+    const harness = await opening;
+    await tick();
+    await harness.fixture.whenStable();
+
+    expect(harness.routeNativeElement?.textContent).toContain('Ana te invita');
+    expect(harness.routeNativeElement?.textContent).toContain('no se puede deshacer');
   });
 
   it('no registra sin aceptar los términos', async () => {

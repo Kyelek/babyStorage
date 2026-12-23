@@ -3,6 +3,7 @@ import {
   byDay, DETAILS, Diary, fromLocalInput, Kind, LogRecord, minutesBetween, parseKilos, RecordData,
   recordText, timeText, toLocalInput,
 } from '../core/diary';
+import { Live } from '../core/live';
 import { Submission } from '../core/submission';
 import { Screen } from '../screen';
 
@@ -132,6 +133,10 @@ export class DiaryPage implements OnInit {
 
   protected readonly time = timeText;
   protected readonly text = recordText;
+
+  constructor() {
+    inject(Live).on('log', () => this.refresh());
+  }
 
   ngOnInit(): void {
     this.reset();

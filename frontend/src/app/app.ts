@@ -1,9 +1,17 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { FamilyApi } from './core/family';
+import { Live } from './core/live';
 
 @Component({
   selector: 'app-root',
   imports: [RouterOutlet],
   template: '<router-outlet />',
 })
-export class App {}
+export class App {
+  constructor() {
+    const family = inject(FamilyApi);
+    // La otra persona ha dejado de compartir, o esta cuenta ha aceptado en otro dispositivo
+    inject(Live).on('moved', () => family.restart());
+  }
+}

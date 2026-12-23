@@ -4,6 +4,7 @@ import { BabyStore } from './core/baby.store';
 import { ageText, daysBetween, todayIso, untilText } from './core/dates';
 import { dayText, Diary, durationText, recordText, Summary, timeText } from './core/diary';
 import { Exit } from './core/exit';
+import { Live } from './core/live';
 import { SessionStore } from './core/session.store';
 import { Submission } from './core/submission';
 
@@ -153,6 +154,12 @@ export class HomePage implements OnInit {
   protected readonly baby = this.babies.baby;
   protected readonly until = computed(() => untilText(this.baby()?.dueDate ?? this.today, this.today));
   protected readonly age = computed(() => ageText(this.baby()?.birthDate ?? this.today, this.today));
+
+  constructor() {
+    const live = inject(Live);
+    live.on('log', async () => this.summary.set(await this.diary.summary()));
+    live.on('baby', () => this.babies.refresh());
+  }
 
   ngOnInit(): void {
     if (!this.baby()) void this.reload();
