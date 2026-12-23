@@ -53,6 +53,14 @@ object Inventories : Table("inventories") {
 object InventoryMembers : Table("inventory_members") {
     val inventoryId = long("inventory_id")
     val userId = long("user_id")
+    val joinedAt = timestampWithTimeZone("joined_at")
+}
+
+object Invitations : Table("invitations") {
+    val inventoryId = long("inventory_id")
+    val invitedBy = long("invited_by")
+    val tokenHash = varchar("token_hash", 64)
+    val expiresAt = timestampWithTimeZone("expires_at")
 }
 
 object Babies : Table("babies") {

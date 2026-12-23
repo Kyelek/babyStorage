@@ -15,9 +15,14 @@ import dev.inventario.database.createDataSource
 import dev.inventario.database.migrate
 import dev.inventario.email.BrevoEmailSender
 import dev.inventario.email.EmailSender
+import dev.inventario.family.FamilyRepository
+import dev.inventario.family.familyRoutes
 import dev.inventario.health.healthRoutes
 import dev.inventario.inventory.InventoryRepository
 import dev.inventario.inventory.inventoryRoutes
+import dev.inventario.live.Live
+import dev.inventario.live.liveRoutes
+import dev.inventario.live.publishChanges
 import dev.inventario.log.LogRepository
 import dev.inventario.log.logRoutes
 import io.ktor.serialization.kotlinx.json.json
@@ -32,6 +37,7 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.response.respond
 import io.ktor.server.routing.routing
+import io.ktor.server.websocket.WebSockets
 import org.jetbrains.exposed.v1.jdbc.Database
 import java.time.Clock
 import javax.sql.DataSource
@@ -45,7 +51,8 @@ fun Application.module() {
     val dataSource = createDataSource(DatabaseConfig.from(environment.config))
     monitor.subscribe(ApplicationStopped) { dataSource.close() }
     migrate(dataSource)
-    configureApi(dataSource, settings, emails)
+    // Render sets this one by itself
+    configureApi(dataSource, settings, emails, publicUrl = System.getenv("RENDER_EXTERNAL_URL"))
 }
 
 fun Application.configureApi(
@@ -53,6 +60,7 @@ fun Application.configureApi(
     settings: AuthSettings,
     emails: EmailSender,
     clock: Clock = Clock.systemUTC(),
+    publicUrl: String? = null,
 ) {
     val database = Database.connect(dataSource)
     install(ContentNegotiation) {
@@ -66,14 +74,25 @@ fun Application.configureApi(
         exception<BadRequestException> { call, _ -> call.respondError(ApiError.INVALID_DATA) }
         exception<ContentTransformationException> { call, _ -> call.respondError(ApiError.INVALID_DATA) }
     }
+    install(WebSockets) {
+        pingPeriodMillis = 25_000
+        timeoutMillis = 60_000
+        // Browsers only send their ticket
+        maxFrameSize = 1024
+    }
+    val families = FamilyRepository(database, clock)
+    val live = Live(families, clock)
+    publishChanges(live)
     routing {
         healthRoutes(database)
         val limiter = LoginLimiter(clock)
         authRoutes(AuthRepository(database, clock), emails, settings, limiter)
         val accounts = AccountRepository(database, clock)
-        accountRoutes(accounts, settings, limiter)
+        accountRoutes(accounts, settings, limiter, live)
         babyRoutes(BabyRepository(database, clock), accounts, clock)
         inventoryRoutes(InventoryRepository(database, clock), accounts)
+        familyRoutes(families, accounts, live)
+        liveRoutes(live, accounts, publicUrl)
         logRoutes(LogRepository(database, clock), accounts, clock)
         appointmentRoutes(AppointmentRepository(database), accounts, clock)
     }

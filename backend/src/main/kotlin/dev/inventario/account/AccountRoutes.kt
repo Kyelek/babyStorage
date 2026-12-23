@@ -6,6 +6,8 @@ import dev.inventario.auth.clearSession
 import dev.inventario.auth.hashing
 import dev.inventario.config.AuthSettings
 import dev.inventario.fail
+import dev.inventario.live.Live
+import dev.inventario.live.Topic
 import dev.inventario.security.Passwords
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
@@ -14,9 +16,13 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.util.AttributeKey
 import kotlinx.serialization.Serializable
 
 const val SESSION_COOKIE = "session"
+
+/** Who makes the request, once [requireAccount] has checked it. */
+val USER_ID = AttributeKey<Long>("userId")
 
 /** The signed-in account, if it may do this. Otherwise the request ends with 401 or 403. */
 suspend fun ApplicationCall.requireAccount(
@@ -26,13 +32,14 @@ suspend fun ApplicationCall.requireAccount(
 ): Account {
     val account = request.cookies[SESSION_COOKIE]?.let { accounts.findBySession(it) } ?: fail(ApiError.UNAUTHENTICATED)
     if (!account.allows(plan, role)) fail(ApiError.FORBIDDEN)
+    attributes.put(USER_ID, account.id)
     return account
 }
 
 @Serializable
 data class DeleteAccountRequest(val password: String)
 
-fun Route.accountRoutes(accounts: AccountRepository, settings: AuthSettings, limiter: LoginLimiter) {
+fun Route.accountRoutes(accounts: AccountRepository, settings: AuthSettings, limiter: LoginLimiter, live: Live) {
     get("/api/me") {
         call.respond(call.requireAccount(accounts))
     }
@@ -49,7 +56,9 @@ fun Route.accountRoutes(accounts: AccountRepository, settings: AuthSettings, lim
         if (!matches) fail(ApiError.WRONG_PASSWORD)
 
         limiter.reset(username)
+        val others = live.membersWith(account.id) - account.id
         accounts.delete(account.id)
+        live.send(others, Topic.FAMILY)
         call.clearSession(settings)
         call.respond(HttpStatusCode.NoContent)
     }
