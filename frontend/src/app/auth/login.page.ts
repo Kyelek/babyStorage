@@ -20,6 +20,7 @@ import { Field } from './field';
         <p-button type="submit" label="Entrar" styleClass="w-full !rounded-full !text-lg !font-bold !text-white"
           [loading]="submission.busy()" />
       </form>
+      <a routerLink="/recuperar" class="flex min-h-11 items-center justify-center text-azul-texto underline">He olvidado mi usuario o mi contraseña</a>
       <a routerLink="/registro" class="flex min-h-11 items-center justify-center font-bold text-azul-texto">No tengo cuenta</a>
     </app-auth-card>
   `,

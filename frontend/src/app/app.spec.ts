@@ -22,7 +22,13 @@ describe('acceso', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  // Al abrir el inicio también se pide el resumen del día
+  const summaries = () => http.match((r) => r.url === '/api/log/summary');
+
+  afterEach(() => {
+    summaries();
+    http.verify();
+  });
 
   /** La petición sale cuando el router llega a la comprobación de sesión. */
   async function pending(url: string) {
@@ -77,6 +83,23 @@ describe('acceso', () => {
 
     expect(harness.routeNativeElement?.textContent).toContain('Hoy');
     expect(harness.routeNativeElement?.textContent).toContain('Todavía no ha nacido');
+  });
+
+  it('el inicio enseña lo de hoy y lo último apuntado', async () => {
+    const opening = open('/inicio', true);
+    (await pending('/api/baby')).flush({ name: 'Leo', sex: 'BOY', born: true, dueDate: null, birthDate: todayIso() });
+    const harness = await opening;
+    const [request] = summaries();
+    const now = new Date().toISOString();
+    request.flush({
+      feedings: 3, diapers: 2, sleepMinutes: 80, sleepingSince: null,
+      latest: [{ id: 1, kind: 'FEEDING', startedAt: now, endedAt: null, detail: 'BOTTLE', amount: 120, notes: null }],
+    });
+    await tick();
+    await harness.fixture.whenStable();
+
+    expect(harness.routeNativeElement?.textContent).toContain('1 h 20 min');
+    expect(harness.routeNativeElement?.textContent).toContain('Biberón · 120 ml');
   });
 
   it('no registra sin aceptar los términos', async () => {
