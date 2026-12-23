@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [master, desarrollo]
   push:
-    branches: [master, desarrollo, pruebas]
+    branches: [master, desarrollo, desarrollo-una-mano, pruebas]
 
 permissions:
   contents: read

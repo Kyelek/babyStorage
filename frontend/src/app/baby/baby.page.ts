@@ -1,143 +1,120 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors } from '@angular/forms';
-import { Router } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { AuthCard } from '../auth/auth-card';
-import { Field } from '../auth/field';
-import { BabyStore, Sex } from '../core/baby.store';
-import { daysBetween, todayIso } from '../core/dates';
+import { Ask } from '../ask/ask';
+import { Flow } from '../ask/flow';
+import { Option, Question } from '../ask/question';
+import { Baby, BabyStore, Sex } from '../core/baby.store';
+import { addDays, daysBetween, todayIso } from '../core/dates';
+import { Exit } from '../core/exit';
 import { Submission } from '../core/submission';
 
-/** Los mismos límites que comprueba el backend. */
-function dateRule(control: AbstractControl): ValidationErrors | null {
-  const form = control.parent;
-  if (!form) return null;
-  const today = todayIso();
-  const value: string = control.value;
-  const born: boolean = form.get('born')?.value;
-  const isBirth = control === form.get('birthDate');
-  if (isBirth !== born) return null;
-  if (!value) return { required: true };
-  const days = daysBetween(today, value);
-  const ok = born ? days <= 0 && days > -365 * 3 : days >= -60 && days <= 300;
-  return ok ? null : { range: true };
+/** Los mismos límites que comprueba el backend: días desde hoy. */
+const LIMITS = { birth: [1 - 365 * 3, 0], due: [-60, 300] } as const;
+
+interface Answers {
+  born: boolean;
+  /** La fecha de nacimiento o la prevista, según lo anterior. */
+  date: string;
+  sex: Sex;
+  name: string;
 }
 
-const SEXES: { value: Sex; label: string }[] = [
-  { value: 'GIRL', label: 'Niña' },
-  { value: 'BOY', label: 'Niño' },
-  { value: 'UNKNOWN', label: 'Aún no lo sé' },
-];
+const clamp = (iso: string, born: boolean): string => {
+  const [min, max] = born ? LIMITS.birth : LIMITS.due;
+  return addDays(todayIso(), Math.min(max, Math.max(min, daysBetween(todayIso(), iso))));
+};
 
-/** Los datos del bebé: se piden antes del primer inicio y se editan desde el menú. */
+/** El mismo día de otro mes; si ese mes es más corto, su último día. */
+export const addMonths = (iso: string, months: number): string => {
+  const [year, month, day] = iso.split('-').map(Number);
+  const last = new Date(Date.UTC(year, month - 1 + months + 1, 0));
+  last.setUTCDate(Math.min(day, last.getUTCDate()));
+  return last.toISOString().slice(0, 10);
+};
+
+const text = (iso: string, options: Intl.DateTimeFormatOptions) => {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('es-ES', options);
+};
+
+/** Los datos del bebé: se piden antes del primer inicio y se cambian desde los ajustes. */
 @Component({
   selector: 'app-baby',
-  imports: [ReactiveFormsModule, ButtonModule, AuthCard, Field],
+  imports: [Ask],
   template: `
-    <app-auth-card [submission]="submission">
-      <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-3" novalidate>
-        <h2 class="text-center font-titulo text-2xl font-extrabold text-[#8a4a58]">{{ editing() ? 'Datos del bebé' : 'Háblanos de tu bebé' }}</h2>
-        <div role="radiogroup" aria-label="¿Ha nacido?" class="grid grid-cols-2 gap-2">
-          @for (option of [false, true]; track option) {
-            <button type="button" role="radio" [attr.aria-checked]="born() === option" (click)="setBorn(option)"
-              class="min-h-11 rounded-full border-2 font-bold"
-              [class]="born() === option ? 'border-[#8a4a58] bg-[#8a4a58] text-white' : 'border-azul bg-white text-tinta'">
-              {{ option ? 'Ya ha nacido' : 'Lo esperamos' }}
-            </button>
-          }
-        </div>
-        <app-field [control]="form.controls.name" label="Nombre (opcional)" icon="user" error="Como mucho 40 letras." />
-        <div role="radiogroup" aria-label="Sexo" class="grid grid-cols-3 gap-2">
-          @for (option of sexes; track option.value) {
-            <button type="button" role="radio" [attr.aria-checked]="sex() === option.value" (click)="form.controls.sex.setValue(option.value)"
-              class="min-h-11 rounded-full border-2 text-sm font-bold"
-              [class]="sex() === option.value ? 'border-azul-fuerte bg-[#cfe2ee]' : 'border-azul bg-white'">
-              {{ option.label }}
-            </button>
-          }
-        </div>
-        @if (born()) {
-          <label class="-mb-2 px-4 text-sm font-semibold">Fecha de nacimiento</label>
-          <app-field [control]="form.controls.birthDate" label="Fecha de nacimiento" icon="calendar" type="date"
-            error="Pon una fecha de los últimos 3 años, no futura." />
-        } @else {
-          <label class="-mb-2 px-4 text-sm font-semibold">Fecha prevista de parto</label>
-          <app-field [control]="form.controls.dueDate" label="Fecha prevista de parto" icon="calendar" type="date"
-            error="Pon una fecha de los próximos 10 meses." />
-        }
-        <p-button type="submit" [label]="editing() ? 'Guardar' : 'Continuar'"
-          styleClass="w-full !rounded-full !text-lg !font-bold !text-white" [loading]="submission.busy()" />
-        @if (editing()) {
-          <button type="button" (click)="back()" class="min-h-11 font-bold text-azul-texto">Volver sin guardar</button>
-        }
-      </form>
-    </app-auth-card>
+    <app-ask [view]="view()" [submission]="submission" [problem]="problem()" [canBack]="editing() || flow.step() !== 'nacido'" (back)="flow.back()" />
   `,
 })
 export class BabyPage implements OnInit {
   private readonly store = inject(BabyStore);
-  private readonly router = inject(Router);
+  private readonly exit = inject(Exit);
   protected readonly submission = new Submission();
-  protected readonly sexes = SEXES;
-  protected readonly editing = signal(false);
+  protected readonly problem = signal('');
+  protected readonly editing = computed(() => !!this.store.baby());
+  protected readonly flow = new Flow<Answers>('nacido', { born: false, date: '', sex: 'UNKNOWN', name: '' }, () => '/cuenta');
 
-  readonly form = inject(FormBuilder).nonNullable.group({
-    born: [false],
-    name: [''],
-    sex: ['UNKNOWN' as Sex],
-    dueDate: ['', dateRule],
-    birthDate: ['', dateRule],
+  protected readonly view = computed<Question>(() => {
+    const { flow } = this;
+    const data = flow.data();
+    const title = this.store.baby()?.name || 'Tu bebé';
+    const date = (iso: string) => clamp(iso, data.born);
+    const start = (born: boolean): Option['act'] => () => {
+      const baby = this.store.baby();
+      const known = born ? baby?.birthDate : baby?.dueDate;
+      flow.go('mes', { born, date: known ?? (born ? todayIso() : addDays(todayIso(), 90)), sex: baby?.sex ?? 'UNKNOWN', name: baby?.name ?? '' });
+    };
+
+    switch (flow.step()) {
+      case 'nacido':
+        return {
+          title: this.editing() ? 'Datos del bebé' : 'Háblanos de tu bebé', logo: true, question: '¿Ya ha nacido?', equal: true,
+          options: [
+            ...(this.editing() ? [] : [{ label: 'Salir', act: () => this.submission.run(() => this.exit.logout()) }]),
+            { label: 'Todavía no', act: start(false) }, { label: 'Sí', act: start(true) },
+          ],
+        };
+      case 'mes':
+        return {
+          title, value: text(data.date, { month: 'long', year: 'numeric' }), question: data.born ? '¿En qué mes nació?' : '¿Para qué mes lo esperas?',
+          less: () => flow.set({ date: date(addMonths(data.date, -1)) }), more: () => flow.set({ date: date(addMonths(data.date, 1)) }),
+          options: [{ label: 'Ese mes', act: () => flow.go('dia') }],
+        };
+      case 'dia':
+        return {
+          title, value: text(data.date, { day: 'numeric', month: 'long' }), question: '¿Qué día?',
+          less: () => flow.set({ date: date(addDays(data.date, -1)) }), more: () => flow.set({ date: date(addDays(data.date, 1)) }),
+          options: [{ label: 'Ese día', act: () => flow.go('sexo') }],
+        };
+      case 'sexo': {
+        const sex = (value: Sex, label: string): Option => ({ label, act: () => flow.go('nombre', { sex: value }) });
+        return { title, logo: true, question: '¿Niña o niño?', equal: true, options: [sex('UNKNOWN', 'No lo sé'), sex('BOY', 'Niño'), sex('GIRL', 'Niña')] };
+      }
+      default:
+        return {
+          title, question: '¿Cómo se llama?',
+          field: { value: data.name, placeholder: 'Su nombre', max: 40, set: (name) => flow.set({ name }) },
+          options: [
+            { label: 'Aún no tiene nombre', act: () => this.save('') },
+            { label: 'Guardar', act: () => { this.problem.set(data.name.trim() ? '' : 'Escribe su nombre.'); return data.name.trim() ? this.save(data.name) : undefined; } },
+          ],
+        };
+    }
   });
 
-  private readonly value = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
-  protected readonly born = computed(() => !!this.value().born);
-  protected readonly sex = computed(() => this.value().sex);
-
-  async ngOnInit(): Promise<void> {
-    this.form.controls.name.addValidators((c) => (c.value.trim().length > 40 ? { long: true } : null));
-    try {
-      const baby = await this.store.load();
-      if (!baby) return;
-      this.editing.set(true);
-      this.form.setValue({
-        born: baby.born,
-        name: baby.name ?? '',
-        sex: baby.sex,
-        dueDate: baby.dueDate ?? '',
-        birthDate: baby.birthDate ?? '',
-      });
-    } catch {
-      // Sin servidor se rellena de cero; al guardar se verá el error
-    }
+  ngOnInit(): void {
+    // Sin servidor se rellena de cero; al guardar se verá el error
+    void this.store.load().catch(() => null);
   }
 
-  setBorn(born: boolean): void {
-    this.form.controls.born.setValue(born);
-    if (born && !this.form.controls.birthDate.value) this.form.controls.birthDate.setValue(todayIso());
-    this.form.controls.dueDate.updateValueAndValidity();
-    this.form.controls.birthDate.updateValueAndValidity();
-  }
-
-  async submit(): Promise<void> {
-    this.form.controls.dueDate.updateValueAndValidity();
-    this.form.controls.birthDate.updateValueAndValidity();
-    this.form.markAllAsTouched();
-    if (this.form.invalid) return;
-    const { born, name, sex, dueDate, birthDate } = this.form.getRawValue();
-    await this.submission.run(async () => {
-      await this.store.save({
-        born,
-        name: name.trim() || null,
-        sex,
-        dueDate: dueDate || null,
-        birthDate: born ? birthDate : null,
-      });
-      await this.router.navigateByUrl('/inicio');
+  private save(name: string): Promise<void> {
+    const { born, date, sex } = this.flow.data();
+    const baby: Baby = {
+      born, sex, name: name.trim() || null,
+      dueDate: born ? (this.store.baby()?.dueDate ?? null) : date,
+      birthDate: born ? date : null,
+    };
+    return this.submission.run(async () => {
+      await this.store.save(baby);
+      await this.flow.leave('/inicio');
     });
-  }
-
-  back(): void {
-    void this.router.navigateByUrl('/inicio');
   }
 }

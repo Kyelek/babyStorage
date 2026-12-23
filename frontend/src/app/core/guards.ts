@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { BabyStore } from './baby.store';
+import { Hand } from './hand';
 import { pendingInvitation } from './invitation';
 import { Plan, SessionStore } from './session.store';
 
@@ -33,10 +34,13 @@ export const planGuard = (plan: Plan): CanActivateFn => async () => {
 export const babyGuard: CanActivateFn = async () => {
   const router = inject(Router);
   const babies = inject(BabyStore);
+  const hand = inject(Hand);
   // Las comprobaciones de una ruta van a la vez: sin sesión no se pregunta por el bebé
   if (!(await inject(SessionStore).load())) return router.parseUrl('/entrar');
   // Antes de pedirle los datos del bebé: quizá vaya a compartir uno que ya existe
   if (pendingInvitation.get()) return router.parseUrl('/unirse');
+  // La primera vez que se entra se pregunta con qué mano: todo lo demás se coloca según eso
+  if (!hand.chosen()) return router.parseUrl('/mano');
   try {
     return (await babies.load()) ? true : router.parseUrl('/bebe');
   } catch {
@@ -50,6 +54,6 @@ export const joinGuard: CanActivateFn = async (route) => {
   const router = inject(Router);
   const session = inject(SessionStore);
   if (route.fragment) pendingInvitation.set(route.fragment);
-  if (!(await session.load())) return router.parseUrl('/registro');
+  if (!(await session.load())) return router.parseUrl('/hola');
   return pendingInvitation.get() ? true : router.parseUrl('/inicio');
 };

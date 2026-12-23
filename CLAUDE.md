@@ -38,6 +38,11 @@ Ramas principales:
 - `desarrollo` → Integración estable.
 - `pruebas` → Entorno de testeo previo.
 
+**Dos apariencias, un mismo backend (2026-12-23):**
+- `desarrollo` → la apariencia de siempre.
+- `desarrollo-una-mano` → la apariencia nueva, para usar la app con una sola mano. No se fusiona en `desarrollo` ni en `pruebas` sin una orden explícita.
+- El backend es el mismo en las dos: se cambia siempre en `desarrollo` y de ahí se trae a `desarrollo-una-mano`. En esta rama no se toca `/backend`.
+
 Reglas obligatorias:
 1. Toda nueva tarea sale **siempre de `desarrollo`** en una rama propia según el agente:
    - Frontend: `feat/front-<nombre>` o `fix/front-<nombre>`
@@ -69,3 +74,4 @@ Reglas obligatorias:
 ## 8. Diseño
 - Nombre visible de la aplicación: **Mi bebé y yo**.
 - Estilo pastel (crema, rosa y azul) como en `docs/design/referencia-registro.jpeg`. La primera pantalla es el registro.
+- En `desarrollo-una-mano`: una pregunta por pantalla y tres respuestas como mucho, abajo y del lado de la mano elegida. Lo explica `docs/ideas/una-mano.md`.
