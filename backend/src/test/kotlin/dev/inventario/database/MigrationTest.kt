@@ -25,6 +25,7 @@ class MigrationTest {
                 setOf(
                     "users", "sessions", "pending_registrations", "email_sends", "account_codes",
                     "inventories", "inventory_members", "invitations", "items", "babies", "sections", "section_entries",
+                    "log_records", "appointments",
                 ),
                 tables,
             )

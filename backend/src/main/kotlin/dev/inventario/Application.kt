@@ -2,6 +2,8 @@ package dev.inventario
 
 import dev.inventario.account.AccountRepository
 import dev.inventario.account.accountRoutes
+import dev.inventario.appointment.AppointmentRepository
+import dev.inventario.appointment.appointmentRoutes
 import dev.inventario.auth.AuthRepository
 import dev.inventario.auth.LoginLimiter
 import dev.inventario.auth.authRoutes
@@ -16,6 +18,8 @@ import dev.inventario.email.EmailSender
 import dev.inventario.health.healthRoutes
 import dev.inventario.inventory.InventoryRepository
 import dev.inventario.inventory.inventoryRoutes
+import dev.inventario.log.LogRepository
+import dev.inventario.log.logRoutes
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
@@ -64,11 +68,14 @@ fun Application.configureApi(
     }
     routing {
         healthRoutes(database)
-        authRoutes(AuthRepository(database, clock), emails, settings, LoginLimiter(clock))
+        val limiter = LoginLimiter(clock)
+        authRoutes(AuthRepository(database, clock), emails, settings, limiter)
         val accounts = AccountRepository(database, clock)
-        accountRoutes(accounts)
+        accountRoutes(accounts, settings, limiter)
         babyRoutes(BabyRepository(database, clock), accounts, clock)
         inventoryRoutes(InventoryRepository(database, clock), accounts)
+        logRoutes(LogRepository(database, clock), accounts, clock)
+        appointmentRoutes(AppointmentRepository(database), accounts, clock)
     }
 }
 

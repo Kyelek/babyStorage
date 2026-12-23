@@ -98,3 +98,36 @@ object SectionEntries : Table("section_entries") {
     val ready = bool("ready")
     override val primaryKey = PrimaryKey(id)
 }
+
+object AccountCodes : Table("account_codes") {
+    val tokenHash = varchar("token_hash", 64)
+    val userId = long("user_id").nullable()
+    val operation = varchar("operation", 32)
+    val step = varchar("step", 32)
+    val emailHash = varchar("email_hash", 64)
+    val codeHash = varchar("code_hash", 64).nullable()
+    val expiresAt = timestampWithTimeZone("expires_at")
+    val attempts = integer("attempts").default(0)
+}
+
+object LogRecords : Table("log_records") {
+    val id = long("id").autoIncrement()
+    val inventoryId = long("inventory_id")
+    val kind = varchar("kind", 8)
+    val startedAt = timestampWithTimeZone("started_at")
+    val endedAt = timestampWithTimeZone("ended_at").nullable()
+    val detail = varchar("detail", 16).nullable()
+    val amount = integer("amount").nullable()
+    val notes = varchar("notes", 300).nullable()
+    override val primaryKey = PrimaryKey(id)
+}
+
+object Appointments : Table("appointments") {
+    val id = long("id").autoIncrement()
+    val inventoryId = long("inventory_id")
+    val title = varchar("title", 80)
+    val startsAt = timestampWithTimeZone("starts_at")
+    val place = varchar("place", 120).nullable()
+    val notes = varchar("notes", 500).nullable()
+    override val primaryKey = PrimaryKey(id)
+}
