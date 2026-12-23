@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -7,10 +7,7 @@ import { SessionStore } from '../core/session.store';
 import { Submission } from '../core/submission';
 import { AuthCard } from './auth-card';
 import { Field } from './field';
-
-// bcrypt no lee más de 72 bytes, y una letra con tilde ocupa dos
-const maxBytes = (control: AbstractControl<string>): ValidationErrors | null =>
-  new TextEncoder().encode(control.value).length > 72 ? { maxBytes: true } : null;
+import { EMAIL, maxBytes } from './rules';
 
 @Component({
   selector: 'app-register',
@@ -30,6 +27,10 @@ const maxBytes = (control: AbstractControl<string>): ValidationErrors | null =>
           <p-checkbox formControlName="acceptedTerms" [binary]="true" />
           Acepto los términos y condiciones
         </label>
+        <p class="-mt-2 text-center text-sm">
+          Leer <a routerLink="/terminos" target="_blank" class="inline-flex min-h-8 items-center font-bold text-azul-texto underline">los términos</a>
+          y <a routerLink="/privacidad" target="_blank" class="inline-flex min-h-8 items-center font-bold text-azul-texto underline">la privacidad</a>
+        </p>
         @if (form.controls.acceptedTerms.touched && form.controls.acceptedTerms.invalid) {
           <p role="alert" class="text-center text-sm text-red-700">Acepta los términos para continuar.</p>
         }
@@ -49,7 +50,7 @@ export class RegisterPage {
 
   readonly form = inject(FormBuilder).nonNullable.group({
     username: ['', [Validators.required, Validators.pattern(/^\s*[\p{L}\p{N} ._-]{3,30}\s*$/u)]],
-    email: ['', [Validators.required, Validators.pattern(/^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$/)]],
+    email: ['', [Validators.required, Validators.pattern(EMAIL)]],
     password: ['', [Validators.required, Validators.minLength(8), maxBytes]],
     acceptedTerms: [false, Validators.requiredTrue],
     acceptsNews: [false],

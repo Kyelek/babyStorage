@@ -68,4 +68,13 @@ export class Photos {
     if (photo) void navigator.storage?.persist?.();
     await this.load();
   }
+
+  /** Borra de este dispositivo todas las fotos de una cuenta. */
+  async clear(account: number): Promise<void> {
+    const photos = await store('readwrite');
+    // Todas las claves de la cuenta empiezan por "id:", y ";" es la letra siguiente a ":"
+    const request: IDBRequest = photos.delete(IDBKeyRange.bound(`${account}:`, `${account};`, false, true));
+    await done(request);
+    await this.load();
+  }
 }

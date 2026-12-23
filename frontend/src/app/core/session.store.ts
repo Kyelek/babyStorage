@@ -66,6 +66,23 @@ export const SessionStore = signalStore(
         signIn(await firstValueFrom(http.post<Account>('/api/auth/login', { username, password })));
       },
 
+      /** Pide el código para cambiar la contraseña y devuelve el pase que lo acompaña. */
+      async forgotPassword(email: string): Promise<string> {
+        const { recoveryToken } = await firstValueFrom(
+          http.post<{ recoveryToken: string }>('/api/auth/password/forgot', { email }),
+        );
+        return recoveryToken;
+      },
+
+      async resetPassword(recoveryToken: string, code: string, password: string): Promise<void> {
+        signIn(await firstValueFrom(http.post<Account>('/api/auth/password/reset', { recoveryToken, code, password })));
+      },
+
+      async deleteAccount(password: string): Promise<void> {
+        await firstValueFrom(http.post('/api/me/delete', { password }));
+        signIn(null);
+      },
+
       async logout(): Promise<void> {
         await firstValueFrom(http.post('/api/auth/logout', null));
         signIn(null);

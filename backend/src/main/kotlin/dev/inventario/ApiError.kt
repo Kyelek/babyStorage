@@ -16,6 +16,8 @@ enum class ApiError(val status: HttpStatusCode) {
     EMAIL_UNAVAILABLE(HttpStatusCode.ServiceUnavailable),
     NOT_FOUND(HttpStatusCode.NotFound),
     SECTION_EXISTS(HttpStatusCode.Conflict),
+    ALREADY_SLEEPING(HttpStatusCode.Conflict),
+    WRONG_PASSWORD(HttpStatusCode.Forbidden),
 }
 
 class ApiException(val error: ApiError) : RuntimeException(error.name)
