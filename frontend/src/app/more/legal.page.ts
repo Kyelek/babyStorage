@@ -23,6 +23,10 @@ const PRIVACY: Block[] = [
     text: ['Las fotos de los artículos se guardan solo en el navegador donde las añades. No las recibimos ni las vemos. Si borras los datos del navegador o cambias de móvil, se pierden.'],
   },
   {
+    title: 'Si compartes el bebé',
+    text: ['Puedes invitar a otra persona con un enlace. Verá y podrá cambiar todo lo apuntado y las citas, menos las fotos, y sabrá tu usuario. Envía el enlace solo a quien quieras darle ese acceso. Puedes dejar de compartir cuando quieras.'],
+  },
+  {
     title: 'Para qué lo usamos',
     text: [
       'Solo para que la aplicación funcione: enseñarte tus datos, y mandarte los códigos de registro y de contraseña.',
@@ -44,7 +48,7 @@ const PRIVACY: Block[] = [
     title: 'Cuánto tiempo',
     text: [
       'Mientras tengas la cuenta. Puedes corregir tus datos cuando quieras, y borrarlos todos desde Más > Borrar mi cuenta: desaparecen en el momento de la aplicación. Las copias de seguridad técnicas pueden tardar unos días más.',
-      'Si compartes el inventario con otra persona, ella conserva lo compartido.',
+      'Si compartes el inventario con otra persona, ella conserva lo compartido, también lo que apuntaste tú.',
     ],
   },
   {

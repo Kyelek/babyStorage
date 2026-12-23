@@ -31,6 +31,11 @@ export const BabyStore = signalStore(
       return store.baby();
     },
 
+    /** Vuelve a pedir el bebé cuando lo ha cambiado la otra persona. */
+    async refresh(): Promise<void> {
+      patchState(store, { baby: await firstValueFrom(http.get<Baby>('/api/baby')), loaded: true });
+    },
+
     async save(baby: Baby): Promise<void> {
       patchState(store, { baby: await firstValueFrom(http.put<Baby>('/api/baby', baby)), loaded: true });
     },

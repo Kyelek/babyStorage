@@ -1,4 +1,6 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
+import { pendingInvitation } from '../core/invitation';
+import { SessionStore } from '../core/session.store';
 import { Submission } from '../core/submission';
 
 /** El título, la tarjeta con el bebé y los avisos comunes a las pantallas de acceso. */
@@ -15,6 +17,9 @@ import { Submission } from '../core/submission';
         </h1>
         <div class="rounded-[28px] border-[6px] border-azul bg-white px-[18px] py-3.5 shadow-[inset_0_0_0_5px_#f8dcdf]">
           <img src="bebe.png" alt="Bebé disfrazado de dinosaurio dormido en una nube" width="250" height="181" class="mx-auto mb-2 h-auto w-[250px] max-w-full">
+          @if (invited()) {
+            <p class="mb-2 rounded-2xl bg-[#e6f0f7] p-3 text-center text-sm">Te han invitado a compartir un bebé. <b>Crea tu cuenta o entra</b> para verlo.</p>
+          }
           <ng-content />
           @if (submission().error()) {
             <p role="alert" class="mt-2 text-center text-sm text-red-700">{{ submission().error() }}</p>
@@ -38,4 +43,7 @@ import { Submission } from '../core/submission';
 })
 export class AuthCard {
   readonly submission = input.required<Submission>();
+  private readonly session = inject(SessionStore);
+  /** Con sesión no hace falta: ya está viendo la invitación. */
+  protected readonly invited = computed(() => !this.session.account() && !!pendingInvitation.get());
 }

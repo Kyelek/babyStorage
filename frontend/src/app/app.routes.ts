@@ -4,9 +4,11 @@ import { LoginPage } from './auth/login.page';
 import { RecoverPage } from './auth/recover.page';
 import { RegisterPage } from './auth/register.page';
 import { BabyPage } from './baby/baby.page';
-import { authGuard, babyGuard, guestGuard } from './core/guards';
+import { authGuard, babyGuard, guestGuard, joinGuard } from './core/guards';
 import { AppointmentsPage } from './diary/appointments.page';
 import { DiaryPage } from './diary/diary.page';
+import { FamilyPage } from './family/family.page';
+import { JoinPage } from './family/join.page';
 import { HomePage } from './home.page';
 import { InventoryPage } from './inventory/inventory.page';
 import { ItemPage } from './inventory/item.page';
@@ -30,6 +32,8 @@ export const routes: Routes = [
   { path: 'diario/panales', component: DiaryPage, data: { kind: 'DIAPER' }, canActivate: [authGuard] },
   { path: 'diario/peso', component: DiaryPage, data: { kind: 'WEIGHT' }, canActivate: [authGuard] },
   { path: 'citas', component: AppointmentsPage, canActivate: [authGuard] },
+  { path: 'familia', component: FamilyPage, canActivate: [authGuard] },
+  { path: 'unirse', component: JoinPage, canActivate: [joinGuard] },
   { path: 'mas', component: MorePage, canActivate: [authGuard] },
   { path: 'inventario', component: InventoryPage, canActivate: [authGuard] },
   { path: 'inventario/lista/:view', component: ListPage, canActivate: [authGuard] },

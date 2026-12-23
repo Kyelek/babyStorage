@@ -1,5 +1,6 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Appointment, AppointmentData, dayText, Diary, fromLocalInput, timeText, toLocalInput } from '../core/diary';
+import { Live } from '../core/live';
 import { Submission } from '../core/submission';
 import { Screen } from '../screen';
 
@@ -81,6 +82,10 @@ export class AppointmentsPage implements OnInit {
     const past = list.filter((a) => Date.parse(a.startsAt) < now).reverse();
     return [{ title: 'Próximas', items: next }, { title: 'Pasadas', items: past }].filter((g) => g.items.length);
   });
+
+  constructor() {
+    inject(Live).on('appointments', () => this.refresh());
+  }
 
   ngOnInit(): void {
     void this.load();
