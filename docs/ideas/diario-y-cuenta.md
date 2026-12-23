@@ -10,7 +10,7 @@ Que funcione todo lo que el inicio enseña: Tomas, Sueño, Pañales, Peso, Citas
 ## Dónde
 - `/diario/tomas`, `/diario/sueno`, `/diario/panales`, `/diario/peso`: apuntar arriba, historial por días debajo. Al tocar un apunte se edita o se borra.
 - `/citas`: próximas y pasadas.
-- `/mas`: datos del bebé, privacidad, términos, borrar la cuenta y salir.
+- Menú del inicio: datos del bebé, compartir, privacidad, términos, salir y borrar la cuenta (`/borrar-cuenta`). La pantalla "Más" se quitó el 2026-12-23.
 - `/recuperar`, `/privacidad` y `/terminos`: sin sesión.
 
 ## Datos: contrato de la API
