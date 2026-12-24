@@ -5,27 +5,25 @@
 - **Rama:** `desarrollo-una-mano`, que convive con `desarrollo`
 
 ## Qué
-La misma app, con otra apariencia pensada para quien tiene el bebé en el otro brazo. Muy pocos botones: se contesta a una pregunta cada vez. Diseño: https://claude.ai/artifact/PotT8FGpF7NuVeb68mBJnD
+La misma app, con otra apariencia pensada para quien tiene el bebé en el otro brazo: una cartilla con separadores. Diseño: https://claude.ai/artifact/PotT8FGpF7NuVeb68mBJnD, página "Cartilla con separadores".
 
-## Decidido (2026-12-23)
+La primera versión hacía una pregunta por pantalla (hasta el commit 178be45). Se descartó el 2026-12-24: el centro quedaba vacío y costaba encontrar las opciones.
+
+## Decidido
 - El backend no cambia: usa la misma API y las mismas cuentas que `desarrollo`.
-- El inicio tiene tres apuntes (pañal, sueño y toma). Todo lo demás está en "Más".
-- Los botones salen del borde de la mano elegida. Se pregunta al entrar por primera vez y se cambia en Más, Ajustes, Mi mano.
-- La mano se guarda por cuenta y en cada dispositivo (`localStorage`). Para que siguiera a la cuenta a otro móvil haría falta un campo nuevo en el backend.
-- Una pregunta nueva no admite toques durante 0,3 segundos, para que un doble toque no la conteste.
+- Ocho separadores en el borde de la mano elegida, siempre a la vista. Lo que más se usa (tomas, sueño, pañales, inicio), abajo.
+- El centro enseña lo que ha pasado. Las opciones están abajo, todas a la vista.
+- Tomas, sueño y pañales se apuntan con un toque y después se ajustan o se deshacen.
+- La mano se pregunta al entrar por primera vez y se cambia en "Más". Se guarda por cuenta y en cada dispositivo (`localStorage`); para que siguiera a la cuenta a otro móvil haría falta un campo nuevo en el backend.
+- En las listas, lo que falta por preparar sale primero, y al marcar nada se mueve de sitio.
 
 ## Dónde
 | Ruta | Qué |
 |---|---|
-| `/hola`, `/entrar`, `/registro`, `/recuperar` | acceso, un dato cada vez |
+| `/registro`, `/entrar`, `/recuperar` | acceso |
 | `/mano`, `/bebe` | se piden la primera vez |
-| `/inicio` | cómo va el día y los tres apuntes |
-| `/toma`, `/sueno`, `/panal`, `/peso` | apuntar |
-| `/mas`, `/dia`, `/ajustes`, `/cuenta`, `/opciones` | menús |
-| `/apuntes`, `/citas`, `/cosas`, `/familia` | mirar, corregir y organizar |
-
-## Lo que no está respecto a `desarrollo`
-- Notas en tomas, sueño, pañales y peso: las que haya se ven y se conservan, pero no se escriben.
-- Meter en una lista un artículo que ya existe.
-- Cambiar la categoría de un artículo, o el motivo y el lugar de una cita ya creada.
-- En las listas, desmarcar algo ya preparado.
+| `/inicio` | el día, lo último, avisos y repetir la toma |
+| `/tomas`, `/sueno`, `/panales`, `/peso` | apuntar, ver y corregir |
+| `/citas` | citas del médico |
+| `/inventario` | todo, listas, lo que falta, regalos y lo que ya no le vale |
+| `/mas`, `/familia`, `/borrar-cuenta` | cuenta, compartir y mano |

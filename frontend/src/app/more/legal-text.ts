@@ -45,7 +45,7 @@ const PRIVACY: Block[] = [
   {
     title: 'Cuánto tiempo',
     text: [
-      'Mientras tengas la cuenta. Puedes corregir tus datos cuando quieras, y borrarlos todos desde Más, Ajustes, Mi cuenta y Otras opciones: desaparecen en el momento de la aplicación. Las copias de seguridad técnicas pueden tardar unos días más.',
+      'Mientras tengas la cuenta. Puedes corregir tus datos cuando quieras, y borrarlos todos desde Más, en Borrar mi cuenta: desaparecen en el momento de la aplicación. Las copias de seguridad técnicas pueden tardar unos días más.',
       'Si compartes el inventario con otra persona, ella conserva lo compartido, también lo que apuntaste tú.',
     ],
   },

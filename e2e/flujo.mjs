@@ -27,17 +27,19 @@ const button = (name) => page.getByRole('button', { name, exact: typeof name ===
 const link = (name) => page.getByRole('link', { name });
 const shot = (name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
 const step = (text) => console.log(`✓ ${text}`);
-const start = () => page.goto(`${WEB}/inicio`);
-const things = () => page.goto(`${WEB}/cosas`);
+const go = (path) => page.goto(`${WEB}/${path}`);
+/** Los separadores del borde. */
+const tab = (name) => page.getByRole('navigation').getByRole('link', { name }).click();
+const radio = (group, name) => page.getByRole('radiogroup', { name: group, exact: true }).getByRole('radio', { name, exact: true }).click();
 
-/** Contesta varias preguntas seguidas. */
-async function tap(...answers) {
-  for (const answer of answers) await button(answer).click();
+/** Toca varios botones seguidos. */
+async function tap(...names) {
+  for (const name of names) await button(name).click();
 }
 
-/** Escribe en el campo de esa pregunta. */
-async function write(question, value) {
-  await page.getByLabel(question, { exact: true }).fill(value);
+/** Escribe en el campo que se llama así. */
+async function write(label, value) {
+  await page.getByLabel(label, { exact: true }).fill(value);
 }
 
 /** El código del correo número `nth` que ha recibido esa cuenta. */
@@ -54,239 +56,255 @@ async function code(email, nth = 1) {
 async function register(username) {
   const email = `${username}@example.com`;
   await page.goto(WEB);
-  await tap('No, crear cuenta');
-  await write('¿Qué usuario quieres?', username);
-  await tap('Seguir');
-  await write('¿Cuál es tu correo?', email);
-  await tap('Seguir');
-  await write('Elige una contraseña', password);
-  await tap('Seguir', 'Leerlos antes');
-  await see('No sustituye al médico');
-  await tap('Sí, volver', 'Sí, acepto', 'No');
-  await write('¿Qué código te ha llegado?', await code(email));
+  await write('Usuario', username);
+  await write('Correo', email);
+  await write('Contraseña', password);
+  await tap('Crear cuenta');
+  await see('Tienes que aceptarlos');
+  await page.getByRole('checkbox', { name: /Acepto/ }).click();
+  await tap('Crear cuenta');
+  await write('Código', await code(email));
   await tap('Confirmar');
 }
 
 async function login(username, key) {
-  await page.goto(`${WEB}/entrar`);
-  await write('¿Cuál es tu usuario?', username);
-  await tap('Seguir');
-  await write('¿Y tu contraseña?', key);
+  await go('entrar');
+  await write('Usuario', username);
+  await write('Contraseña', key);
   await tap('Entrar');
 }
 
-/** Los botones que se ven caen en la mitad de abajo y del lado de la mano elegida, y no hay más de cuatro. */
-async function reachable(side) {
-  const boxes = await page.evaluate(() =>
-    [...document.querySelectorAll('button, a')].filter((e) => !e.closest('[data-arriba]') && e.getClientRects().length).map((e) => {
-      const r = e.getBoundingClientRect();
-      return { text: e.textContent.trim(), left: r.left, right: r.right, middle: r.top + r.height / 2, bottom: r.bottom };
-    }));
-  const { width, height } = page.viewportSize();
-  for (const box of boxes) {
-    const near = side === 'derecha' ? box.left >= 50 && box.right <= width : box.right <= width - 50 && box.left >= 0;
-    if (!near || box.middle < height * 0.5 || box.bottom > height) throw new Error(`Fuera del alcance del pulgar: ${JSON.stringify(box)}`);
-  }
-  if (!boxes.length || boxes.length > 5) throw new Error(`Hay ${boxes.length} botones`);
+/** Nada se sale por los lados y se ven los ocho separadores, en el borde de la mano y sin pisarse. */
+async function fits(side) {
+  const { overflow, tabs, width, height } = await page.evaluate(() => ({
+    overflow: document.documentElement.scrollWidth - innerWidth, width: innerWidth, height: innerHeight,
+    tabs: [...document.querySelectorAll('nav a')].map((a) => { const r = a.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }),
+  }));
+  if (overflow > 0) throw new Error(`La pantalla se sale ${overflow}px`);
+  if (tabs.length !== 8) throw new Error(`Hay ${tabs.length} separadores`);
+  tabs.forEach((t, i) => {
+    const edge = side === 'derecha' ? t.right > width - 20 : t.left < 20;
+    if (!edge || t.bottom > height + 1 || t.top < 0 || t.bottom - t.top < 44 || (i && t.top < tabs[i - 1].bottom - 1)) throw new Error(`Separador mal puesto: ${JSON.stringify(t)}`);
+  });
 }
 
 const user = `prueba${Date.now() % 1_000_000}`;
+await page.goto(WEB);
+await shot('01-registro');
 await register(user);
 await see('¿Con qué mano usas el móvil?');
-await shot('01-mano');
+await shot('02-mano');
 await tap('Izquierda');
-await see('¿Ya ha nacido?');
-await reachable('izquierda');
-await tap('Todavía no', 'Más', 'Ese mes', 'Ese día', 'No lo sé', 'Aún no tiene nombre');
-await see('Faltan');
-await see('Preparar sus cosas');
-await reachable('izquierda');
-await shot('02-antes-de-nacer');
-step('registro dato a dato, código del correo, mano zurda y bebé en camino');
+await see('Háblanos de tu bebé');
+await radio('¿Ha nacido?', 'Aún no');
+await tap('Mes: más', 'Día: menos');
+await shot('03-bebe');
+await tap('Continuar');
+await see('¡Ya ha nacido!');
+await see('0 de 14 preparadas');
+await fits('izquierda');
+await shot('04-antes-de-nacer');
+step('registro, código del correo, mano zurda y bebé en camino');
 
-await link('Más').click();
-await tap('Ajustes', 'Mi mano', 'Derecha');
-await see('Preparar sus cosas');
-await reachable('derecha');
+await tab('Más');
+await radio('Mano', 'Derecha');
+await page.waitForFunction(() => document.querySelector('nav').getBoundingClientRect().left > 200);
+await fits('derecha');
+await shot('05-mas');
+await tab('Inicio');
 await tap('¡Ya ha nacido!', 'Sí, hoy');
-await see('¿Qué apuntamos?');
 await see('Todavía no has apuntado nada');
-await reachable('derecha');
-await shot('03-inicio');
+await fits('derecha');
 step('cambiar de mano y ¡ya ha nacido!');
 
 // Tomas
-await link(/^Toma/).click();
-await tap('Biberón', 'Más', 'Más', 'Así está bien', 'Sí, ahora');
-await button('Deshacer').waitFor();
-await reachable('derecha');
-await shot('04-apuntado');
+await tab('Tomas');
+await see('Todavía no has apuntado ninguna toma');
+await button(/^Biberón/).click();
+await see('Apuntado. ¿Lo ajustas?');
+await tap('Biberón: más', 'Biberón: más', 'Cuándo: antes');
+await write('Nota', 'Con hambre');
+await shot('06-toma-apuntada');
 await tap('Listo');
-await see('Biberón · 100 ml');
-await link(/^Toma/).click();
-await tap('Biberón', 'Sí, 100 ml', 'Sí, ahora', 'Deshacer');
-await see('¿Qué apuntamos?');
-if ((await (await page.request.get(`${WEB}/api/log?kind=FEEDING`)).json()).length !== 1) throw new Error('Deshacer no ha quitado la toma');
-await link(/^Toma/).click();
-await tap('Pecho', 'Derecho', 'Menos', 'Así está bien', 'No, antes', 'Más', 'Así está bien');
-await see('Pecho derecho · 14 min');
-await see('Hace 30 min');
-await tap('Listo');
-step('tomas: nueva, repetir la última en cuatro toques, deshacer, y pecho de hace un rato');
+await see('Con hambre');
+await button(/^Cambiar Biberón · 100 ml/).waitFor();
+await button(/^Pecho dcho/).click();
+await tap('Deshacer');
+await gone('Pecho derecho');
+await button(/^Pecho dcho/).click();
+await tap('Pecho: menos', 'Listo');
+await button(/^Cambiar Pecho derecho · 14 min/).waitFor();
+await see('Hoy, 2 tomas');
+await fits('derecha');
+await shot('07-tomas');
+await button(/^Cambiar Biberón · 100 ml/).click();
+await tap('Biberón: menos', 'Guardar');
+await button(/^Cambiar Biberón · 95 ml/).waitFor();
+await button(/^Cambiar Pecho derecho/).click();
+await tap('Borrar', '¿Seguro? Borrar');
+await gone('Pecho derecho · 14 min');
+step('tomas: un toque, ajustar, nota, deshacer, corregir y borrar');
 
-// Volver, con el botón de la app y con el del móvil
-await link(/^Pañal/).click();
-await tap('Pis');
-await see('¿Y caca también?');
-await page.goBack();
-await see('¿Qué había?');
-await tap('Caca', 'Volver', 'Pis', 'Sí, las dos', 'Sí, ahora');
-await see('Pañal · Las dos');
-await tap('Listo');
-await see('¿Qué apuntamos?');
-step('pañal, y volver recupera la pregunta anterior');
+// Pañales
+await tab('Pañales');
+await tap('Las dos', 'Listo');
+await see('0 pis, 0 caca, 1 las dos');
+await shot('08-panales');
 
 // Sueño
-await link(/^Sueño/).click();
-await tap('No, antes', 'No, ya despertó', 'Más', 'Así está bien', 'Sí, ahora');
-await see('Sueño · 1 h 15 min');
+await tab('Sueño');
+await tap('Apuntar uno que ya acabó', 'Se despertó: antes', 'Ha dormido: más', 'Guardar');
+await see('Sueño · 1 h 5 min');
+await tap('Se ha dormido');
 await tap('Listo');
-await link(/^Sueño/).click();
-await tap('Sí, ahora', 'Listo');
-await see('Durmiendo desde las');
-await shot('05-durmiendo');
-await link(/^Se despierta/).click();
-await tap('Sí, ahora');
-await see('Se despertó a las');
-await tap('Listo');
-await see('Está despierto');
-step('sueño ya acabado, dormirse y despertarse');
+await see('Durmiendo desde');
+await shot('09-durmiendo');
+await tap('Se ha despertado');
+await see('Lleva despierto');
 
-// Peso y lo apuntado
-await link('Más').click();
-await tap('Su día a día', 'Apuntar el peso', 'Menos', 'Más o menos así', 'Más', 'Guardar');
-await see('Peso · 3,41 kg');
-await tap('Listo');
-await page.goto(`${WEB}/apuntes`);
-await see('Peso · 3,41 kg');
-await shot('06-lo-apuntado');
-await button(/^Biberón · 100 ml/).click();
-await tap('Cambiar este', 'La cantidad', 'Menos', 'Menos', 'Guardar');
-await button(/^Biberón · 90 ml/).waitFor();
-await button(/^Pecho derecho/).click();
-await tap('Cambiar este', 'Borrarlo', 'Sí, borrar');
-await gone('Pecho derecho · 14 min');
-await tap('Siguiente', 'Cambiar este', 'Volver');
-await see('¿Cuál quieres?');
-step('peso, y corregir y borrar lo apuntado');
+// Peso
+await tab('Peso');
+await tap('Gramos: más', 'Gramos: más', 'Kilos: menos', 'Guardar 3,42 kg');
+await tap('Cuándo: antes', 'Listo');
+await see('Ayer');
+await tap('Kilos: más', 'Guardar 3,52 kg', 'Listo');
+await see('+100 g desde el anterior');
+await fits('derecha');
+await shot('10-peso');
+step('pañales, sueño acabado y en marcha, y peso con su gráfica');
 
 // Citas
-await page.goto(`${WEB}/citas`);
-await tap('Nueva cita', 'Vacunas', 'Más', 'En esa semana', 'Más', 'Ese día', 'Por la mañana', 'Menos', 'A esa hora');
-await see('¿En «Centro de salud»?');
-await tap('Sí');
-await see('Cita · Vacunas');
-await see('09:45');
-await tap('Listo');
-await page.goto(`${WEB}/citas`);
-await tap('Cambiar esta', 'La nota');
-await write('¿Qué hay que recordar?', 'Llevar la cartilla');
-await tap('Guardar', 'Listo');
-await page.goto(`${WEB}/citas`);
-await see('Llevar la cartilla');
-await see('Centro de salud');
-await reachable('derecha');
-await shot('07-citas');
-await tap('Nueva cita', 'Otra cosa', 'Seguir');
-await see('Escribe para qué es');
-await write('¿Para qué es la cita?', 'Pediatra');
-await tap('Seguir', 'En esa semana', 'Ese día', 'Por la tarde', 'A esa hora', 'En otro sitio');
-await write('¿Dónde es?', 'Clínica');
-await tap('Guardar', 'Deshacer');
-await see('¿Qué hacemos?');
-await gone('Pediatra');
-step('citas: crear, nota, otro sitio y deshacer');
-
-// Las cosas
-await things();
-await tap('Añadir algo', 'Sí, ropa', 'Body', 'Sí', 'Más', 'Así está bien', 'Sí');
-await write('¿Quién lo regala?', 'Abuela');
+await tab('Citas');
+await see('No tienes ninguna cita pendiente');
+await link('+ Nueva cita').click();
+await tap('Día: más', 'Hora: más');
+await write('Nota', 'Llevar la cartilla');
+await shot('11-nueva-cita');
 await tap('Guardar');
-await see('2 ud. · de Abuela');
-await tap('Listo', 'Añadir algo', 'No, otra cosa', 'Para dormir', 'Otro nombre');
-await write('¿Cómo se llama?', 'Cuna de viaje');
-await tap('Seguir', 'No, me falta');
-await see('En lo que te falta');
-await tap('Listo', 'Ver lo que hay', 'Lo que me falta');
-await see('¿Ya tienes «Cuna de viaje»?');
-await shot('08-me-falta');
-await tap('Sí, ya lo tengo');
-await see('¡No te falta nada!');
-await tap('Listo', 'Repasar listas', 'Siguiente', 'Siguiente', 'Repasar esta');
-await see('Body, de Abuela');
-await tap('Sí, dadas');
-await see('¡Todas dadas!');
-step('añadir cosas, lo que falta y dar las gracias');
+await see('Llevar la cartilla');
+await see('En 8 días');
+await see('10:15');
+await link('+ Nueva cita').click();
+await radio('Para qué es', 'Otra cosa');
+await tap('Guardar');
+await see('Escribe para qué es');
+await write('Para qué es la cita', 'Dentista');
+await radio('Dónde', 'Otro sitio');
+await write('Dónde es', 'Clínica');
+await tap('Semana: más', 'Guardar');
+await see('Clínica');
+await fits('derecha');
+await shot('12-citas');
+await link(/Dentista/).click();
+await tap('Borrar la cita', '¿Seguro? Borrar la cita');
+await gone('Dentista');
+await link('Cambiar la próxima').click();
+await radio('Para qué es', 'Revisión');
+await tap('Guardar');
+await see('Revisión, ');
+step('citas: crear, cambiar y borrar');
 
-await things();
-await tap('Ver lo que hay', 'Buscar algo');
-await write('¿Qué buscas?', 'bódy');
-await tap('Buscar');
+// Inventario
+await tab('Inventario');
+await see('Todavía no hay nada');
+await link('+ Añadir algo').click();
+await tap('Guardar');
+await see('Elige qué es');
+await radio('Qué es', 'Body');
+await tap('Cantidad: más', 'Talla, regalo, listas y notas');
+await write('Talla o edad', '0-3 meses');
+await write('Quién lo regaló', 'Abuela');
+await shot('13-anadir');
+await tap('Guardar');
+await see('2 ud. · 0-3 meses');
+await link(/Me falta/).click();
+await see('¡No te falta nada!');
+await link('+ Añadir algo').click();
+await radio('Tipo', 'Sueño');
+await write('Nombre', 'Cuna de viaje');
+await tap('Guardar');
+await see('Cuna de viaje');
+await shot('14-me-falta');
+await tap('Ya lo tengo: Cuna de viaje');
+await tap('Lo tengo: Cuna de viaje');
+await tap('Ya lo tengo: Cuna de viaje');
+await see('0 cosas');
+await tab('Inventario');
+await link(/^Regalos/).click();
+await tap('Gracias: Body');
+await button('Dadas: Body').waitFor();
+await shot('15-regalos');
+await tab('Inventario');
+await see('Todo agradecido');
+await fits('derecha');
+await shot('16-inventario');
+await link('Buscar en tus cosas').click();
+await write('Buscar en tus cosas', 'bódy');
 await gone('Cuna de viaje');
-await tap('Cambiar este', 'Su estado', 'Ya no le vale');
-await see('Ya no le vale');
-await tap('Listo', 'Ver lo que hay', 'Lo que hay', 'Elegir tipo', 'Menos', 'Ver esto');
-await see('Body');
+await link(/Body/).click();
+await radio('Estado', 'Ya no le vale');
+await tap('Guardar');
+await page.waitForURL(/\/inventario\/todo/);
+await tab('Inventario');
+await link(/^Ya no le vale/).click();
+await see('De Abuela');
+await go('inventario/todo');
+await radio('Tipo', 'Ropa');
 await gone('Cuna de viaje');
-step('buscar sin tildes, cambiar el estado y elegir tipo');
+await shot('17-todo');
+step('inventario: añadir, lo que falta, regalos, buscar, tipos y lo que ya no le vale');
 
 // Listas
-await things();
-await tap('Repasar listas');
-await see('0 de 14');
-await tap('Repasar esta');
-await see('Quedan 14');
-await reachable('derecha');
-await shot('09-repaso');
-await tap('Sí, lista');
-await see('Quedan 13');
-await tap('No, me falta');
-await see('Quedan 12');
-await tap('Quitar de la lista');
-await see('Quedan 11');
+await tab('Inventario');
+await link(/^Hospital/).click();
+await see('0 de 14 preparadas');
+const entries = page.locator('button[aria-pressed]');
+await entries.nth(0).click();
+await see('1 de 14 preparadas');
+await entries.nth(1).click();
+await see('2 de 14 preparadas');
+await fits('derecha');
+await shot('18-lista');
+await entries.nth(1).click();
+await see('1 de 14 preparadas');
+await tap('Cambiar la lista');
+await button(/^Me falta: /).nth(1).click();
+await button(/^Quitar /).nth(2).click();
+await see('de 13 preparadas');
+await shot('19-cambiar-lista');
 await page.reload();
-await tap('Repasar listas');
-await see('1 de 13');
-await tap('Lista nueva');
-await write('¿Cómo se llama la lista?', 'Viaje');
-await tap('Crear');
+await see('de 13 preparadas');
+await tab('Inventario');
+await tap('+ Lista nueva');
+await write('Nombre de la lista', 'Viaje');
+await tap('Crear la lista');
 await see('Esta lista está vacía');
-await tap('Añadir a la lista');
-await write('¿Qué añadimos?', 'Biberón');
+await tap('+ Añadir a la lista');
+await write('Añadir a la lista', 'Biberón');
 await tap('Añadir');
-await see('Te falta: Biberón');
-await tap('Borrar la lista', 'Sí, borrar');
-await see('¿Qué lista?');
-await gone('Viaje');
-step('repasar una lista de una en una, y crear y borrar una propia');
+await see('0 de 1 preparadas');
+await tap('Cerrar', 'Cambiar la lista', 'Borrar la lista', '¿Seguro? Borrar la lista');
+await see('Últimas cosas');
+await gone(/^Viaje$/);
+step('listas: marcar, desmarcar, me falta, quitar, y crear y borrar una propia');
 
 // La foto: se queda en el navegador y nada de ella sale por la red
 const sent = [];
 const watch = (request) => sent.push(request);
 page.on('request', watch);
 const png = await page.screenshot();
-const chooseCot = async () => {
-  await things();
-  await tap('Ver lo que hay', 'Lo que hay');
-  await button(/^Cuna de viaje/).click();
+const openCot = async () => {
+  await go('inventario/todo');
+  await link(/Cuna de viaje/).click();
 };
-await chooseCot();
-await tap('Cambiar este', 'Otra cosa', 'La foto');
+await openCot();
 await page.locator('input[type=file]').setInputFiles({ name: 'cuna.png', mimeType: 'image/png', buffer: png });
 await page.getByAltText('Foto del artículo').waitFor();
-await chooseCot();
-await button(/^Cuna de viaje/).locator('img').waitFor();
-await shot('10-foto');
+await tap('Guardar');
+await page.waitForURL(/\/inventario\/todo/);
+await page.reload();
+await link(/Cuna de viaje/).locator('img').waitFor();
+await shot('20-foto');
 page.off('request', watch);
 for (const request of sent) {
   const url = new URL(request.url());
@@ -296,33 +314,58 @@ for (const request of sent) {
   if (/image|multipart/.test(type) || body.length > 2000) throw new Error(`Se ha enviado algo grande o una imagen: ${url}`);
   if (request.method() !== 'GET' && url.origin !== new URL(WEB).origin) throw new Error(`Envío fuera de la app: ${url}`);
 }
-await tap('Cambiar este', 'Otra cosa', 'La foto', 'Quitarla');
-await see('¿Le ponemos una foto?');
+await openCot();
+await tap('Quitar la foto', 'Guardar');
+await page.waitForURL(/\/inventario\/todo/);
+await openCot();
+await see('+ Foto');
 step('foto guardada solo en el dispositivo, sigue tras recargar y se puede quitar');
 
-// Salir y volver: la mano y los datos siguen
-await page.goto(`${WEB}/cuenta`);
-await see(`Has entrado como ${user}`);
-await tap('Salir');
-await see('¿Cuál es tu usuario?');
-await login(user, password);
-await see('¿Qué apuntamos?');
-await reachable('derecha');
-step('salir y volver a entrar no vuelve a preguntar la mano');
-
+// El inicio, con de todo
+await tab('Inicio');
+await button(/^Repetir la toma/).click();
+await button('Deshacer la toma').waitFor();
+await fits('derecha');
+await shot('21-inicio');
+await page.waitForTimeout(800);
+await tap('Deshacer la toma');
+await button(/^Repetir la toma/).waitFor();
+if ((await (await page.request.get(`${WEB}/api/log?kind=FEEDING`)).json()).length !== 1) throw new Error('Deshacer no ha quitado la toma');
 await page.setViewportSize({ width: 360, height: 600 });
-await reachable('derecha');
-await shot('11-movil-pequeno');
+await fits('derecha');
+await shot('22-inicio-pequeno');
+for (const path of ['tomas', 'inventario', 'inventario/articulo/nuevo', 'citas/nueva', 'mas']) {
+  await go(path);
+  await page.getByRole('navigation').waitFor();
+  await page.waitForTimeout(400);
+  await fits('derecha');
+  await shot(`22-pequeno-${path.replaceAll('/', '-')}`);
+}
 await page.setViewportSize({ width: 390, height: 844 });
+step('repetir la toma desde el inicio, y pantallas pequeñas');
+
+// Salir y volver: la mano y los datos siguen
+await go('mas');
+await see(user);
+await tap('Salir');
+await tap('Entrar');
+await see('Escribe tu usuario');
+await shot('23-entrar');
+await login(user, password);
+await see('Lo último');
+await fits('derecha');
+step('salir y volver a entrar no vuelve a preguntar la mano');
 
 const mine = await (await page.request.get(`${WEB}/api/inventory`)).json();
 const first = page;
 page = await open();
 const second = page;
 await register(`otra${Date.now() % 1_000_000}`);
-await tap('Derecha', 'Sí', 'Ese mes', 'Ese día', 'Niña');
-await write('¿Cómo se llama?', 'Lucía');
-await tap('Guardar');
+await tap('Derecha');
+await write('Nombre', 'Lucía');
+await radio('¿Ha nacido?', 'Ya ha nacido');
+await radio('Sexo', 'Niña');
+await tap('Continuar');
 await see('Lucía');
 const foreign = await page.request.delete(`${WEB}/api/inventory/items/${mine.items[0].id}`);
 if (foreign.status() !== 404) throw new Error(`Se ha podido tocar un artículo ajeno: ${foreign.status()}`);
@@ -331,32 +374,35 @@ step('otra cuenta no ve ni puede borrar lo ajeno');
 
 // Compartir, con los dos navegadores abiertos a la vez y sin recargar ninguno
 page = first;
-await page.goto(`${WEB}/ajustes`);
-await tap('Compartir', 'Sí, crear enlace');
+await tab('Más');
+await link(/^Compartir/).click();
+await see('De momento solo tú');
+await tap('Invitar a otra persona');
 const invitation = await page.getByText('/unirse#').innerText();
-await shot('12-compartir');
+await shot('24-compartir');
 page = second;
 await page.goto(invitation.trim());
 await see(`${user} te invita`);
 await see('no se puede deshacer');
-await shot('13-unirse');
+await shot('25-unirse');
 await tap('Aceptar y juntar');
-await see('¿Qué apuntamos?');
+await see('Lo último');
 page = first;
-await see('Compartes el bebé con');
-await start();
-await see('¿Qué apuntamos?');
+await see('Sois dos');
+await go('inicio');
+await see('Lo último');
 page = second;
-await link(/^Toma/).click();
-await tap('Biberón', 'No, otra cantidad', 'Menos', 'Así está bien', 'Sí, ahora');
+await tab('Tomas');
+await button(/^Biberón/).click();
+await tap('Biberón: menos', 'Listo');
 page = first;
-await see('Biberón · 85 ml');
+await see('Biberón · 90 ml');
 step('compartir: la otra persona acepta y lo que apunta aparece al momento');
 
-await page.goto(`${WEB}/familia`);
+await go('familia');
 await button(/^Quitar a/).click();
 await tap('Sí, quitar');
-await see('¿Invitamos a otra persona?');
+await button('Invitar a otra persona').waitFor();
 page = second;
 // Se queda sin bebé: la app lo nota sola y vuelve a pedir sus datos
 await see('Háblanos de tu bebé');
@@ -367,35 +413,33 @@ step('quitar a la otra persona y enlace de un solo uso');
 
 // La contraseña olvidada y el final de la cuenta
 page = await open();
-await page.goto(`${WEB}/entrar`);
-await tap('No me acuerdo');
-await write('¿Cuál es tu correo?', `${user}@example.com`);
+await go('entrar');
+await link('La he olvidado').click();
+await write('Correo', `${user}@example.com`);
 await tap('Enviar código');
-await write('¿Qué código te ha llegado?', '000000');
-await tap('Seguir');
-await write('Elige una contraseña nueva', 'otra-clave-456');
+await write('Código', '000000');
+await write('Contraseña nueva', 'otra-clave-456');
 await tap('Guardar y entrar');
 await see('El código no es correcto');
-await write('¿Qué código te ha llegado?', await code(`${user}@example.com`, 2));
-await tap('Seguir');
-await write('Elige una contraseña nueva', 'otra-clave-456');
+await write('Código', await code(`${user}@example.com`, 2));
 await tap('Guardar y entrar');
 // En este navegador es la primera vez que entra
 await tap('Derecha');
-await see('¿Qué apuntamos?');
+await see('Lo último');
 step('contraseña olvidada: código equivocado, código bueno y contraseña nueva');
 
-await page.goto(`${WEB}/opciones`);
-await tap('Privacidad');
+await tab('Más');
+await link('Privacidad').click();
 await see('Las fotos no salen de tu dispositivo');
-await tap('Sí, volver', 'Borrar mi cuenta', 'Sí, borrarla');
-await write('Escribe tu contraseña para confirmarlo', password);
+await link('Volver').click();
+await link('Borrar mi cuenta').click();
+await write('Tu contraseña, para confirmarlo', password);
 await tap('Borrar para siempre');
 await see('La contraseña no es correcta');
-await write('Escribe tu contraseña para confirmarlo', 'otra-clave-456');
+await shot('26-borrar-cuenta');
+await write('Tu contraseña, para confirmarlo', 'otra-clave-456');
 await tap('Borrar para siempre');
-await see('¿Ya tienes cuenta?');
-await shot('14-hola');
+await button('Crear cuenta').waitFor();
 await login(user, 'otra-clave-456');
 await see('no son correctos');
 step('privacidad y borrar la cuenta, con la contraseña correcta');

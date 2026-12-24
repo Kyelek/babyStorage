@@ -54,6 +54,6 @@ export const joinGuard: CanActivateFn = async (route) => {
   const router = inject(Router);
   const session = inject(SessionStore);
   if (route.fragment) pendingInvitation.set(route.fragment);
-  if (!(await session.load())) return router.parseUrl('/hola');
+  if (!(await session.load())) return router.parseUrl('/registro');
   return pendingInvitation.get() ? true : router.parseUrl('/inicio');
 };
