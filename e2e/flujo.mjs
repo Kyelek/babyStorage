@@ -259,8 +259,12 @@ await tab('Inventario');
 await link(/^Hospital/).click();
 await see('0 de 14 preparadas');
 const entries = page.locator('button[aria-pressed]');
+// Con el servidor lento, dos toques seguidos cuentan los dos
+await page.route('**/api/inventory**', async (route) => {
+  await new Promise((r) => setTimeout(r, 400));
+  await route.continue();
+});
 await entries.nth(0).click();
-await see('1 de 14 preparadas');
 await entries.nth(1).click();
 await see('2 de 14 preparadas');
 await fits('derecha');
@@ -298,6 +302,7 @@ const openCot = async () => {
   await link(/Cuna de viaje/).click();
 };
 await openCot();
+// Nada más abrir, con el inventario poniéndose al día por detrás
 await page.locator('input[type=file]').setInputFiles({ name: 'cuna.png', mimeType: 'image/png', buffer: png });
 await page.getByAltText('Foto del artículo').waitFor();
 await tap('Guardar');
@@ -319,6 +324,7 @@ await tap('Quitar la foto', 'Guardar');
 await page.waitForURL(/\/inventario\/todo/);
 await openCot();
 await see('+ Foto');
+await page.unrouteAll({ behavior: 'ignoreErrors' });
 step('foto guardada solo en el dispositivo, sigue tras recargar y se puede quitar');
 
 // El inicio, con de todo

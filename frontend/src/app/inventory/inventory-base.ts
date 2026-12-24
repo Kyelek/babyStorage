@@ -23,9 +23,11 @@ export abstract class InventoryBase implements OnInit {
   }
 
   load(): Promise<void> {
-    return this.submission.run(async () => {
+    const load = async () => {
       await this.store.load();
       await this.photos.load();
-    });
+    };
+    // Con algo ya a la vista se pone al día por detrás, sin perder lo que se toque mientras
+    return this.loaded() ? this.submission.quick(load) : this.submission.run(load);
   }
 }

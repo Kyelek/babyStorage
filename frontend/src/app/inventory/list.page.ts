@@ -116,7 +116,7 @@ export class ListPage extends InventoryBase {
   }
 
   protected toggle(entry: Entry): Promise<void> {
-    return this.submission.run(() => this.store.setReady(this.section()!.id, entry.id, !entry.ready));
+    return this.submission.quick(() => this.store.setReady(this.section()!.id, entry.id, !entry.ready));
   }
 
   protected miss(entry: Entry): Promise<void> {

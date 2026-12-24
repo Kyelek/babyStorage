@@ -21,9 +21,13 @@ const MESSAGES: Record<string, string> = {
 };
 
 export function errorMessage(error: unknown): string {
+  if (error instanceof Notice) return error.message;
   const code = error instanceof HttpErrorResponse ? error.error?.error : undefined;
   return MESSAGES[code] ?? 'No hemos podido conectar. Inténtalo de nuevo.';
 }
+
+/** Un error con un texto que ya se puede enseñar. */
+export class Notice extends Error {}
 
 /** El estado de un envío: ocupado, lento o con error. */
 export class Submission {
@@ -45,6 +49,16 @@ export class Submission {
       clearTimeout(timer);
       this.busy.set(false);
       this.slow.set(false);
+    }
+  }
+
+  /** Lo que no tiene que esperar ni hacer esperar: varios toques seguidos o algo en segundo plano. */
+  async quick(action: () => Promise<unknown>): Promise<void> {
+    this.error.set('');
+    try {
+      await action();
+    } catch (error) {
+      this.error.set(errorMessage(error));
     }
   }
 }

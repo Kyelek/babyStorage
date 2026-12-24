@@ -3,6 +3,7 @@ import { Component, computed, effect, inject, input, OnDestroy, signal, untracke
 import { Router } from '@angular/router';
 import { CATEGORIES, Category, ItemData, STATUSES, statusLabel } from '../core/inventory.store';
 import { shrink } from '../core/photos';
+import { Notice } from '../core/submission';
 import { Choice, ChoiceGroup } from '../ui/choice';
 import { Sheet } from '../ui/sheet';
 import { Stepper } from '../ui/stepper';
@@ -158,8 +159,8 @@ export class ItemPage extends InventoryBase implements OnDestroy {
   protected async pick(event: Event): Promise<void> {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
-    await this.submission.run(async () => {
-      const blob = await shrink(file);
+    await this.submission.quick(async () => {
+      const blob = await shrink(file).catch(() => { throw new Notice('Esa foto no se puede usar. Prueba con otra.'); });
       this.discard();
       this.photo.set({ blob, url: URL.createObjectURL(blob) });
     });
