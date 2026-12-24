@@ -27,7 +27,7 @@ export class Exit {
     // La cuenta ya no existe: si el dispositivo no deja borrar las fotos, no hay que parar por eso
     await this.photos.clear(id).catch(() => undefined);
     this.hand.forget(id);
-    await this.leave('/hola');
+    await this.leave('/registro');
   }
 
   private async leave(url: string): Promise<void> {

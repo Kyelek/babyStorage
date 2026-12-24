@@ -11,7 +11,7 @@ const ana = { id: 1, username: 'Ana', role: 'USER', plan: 'FREE' } as const;
 const leo = { name: 'Leo', sex: 'BOY', born: true, dueDate: null, birthDate: todayIso() };
 const wait = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
-describe('una pregunta cada vez', () => {
+describe('la cartilla', () => {
   let http: HttpTestingController;
   let harness: RouterTestingHarness;
 
@@ -24,12 +24,9 @@ describe('una pregunta cada vez', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  // Al abrir el inicio también se pide el resumen del día
-  const summaries = () => http.match((r) => r.url === '/api/log/summary');
-
+  // Cada pantalla pide lo suyo al abrirse; lo que se comprueba es que no quede nada sin mirar que guarde o borre
   afterEach(() => {
-    summaries();
-    http.match('/api/live/ticket');
+    http.match((r) => r.method === 'GET' || r.url === '/api/live/ticket');
     http.verify();
   });
 
@@ -55,22 +52,21 @@ describe('una pregunta cada vez', () => {
   const text = () => harness.routeNativeElement?.textContent ?? '';
   const url = () => TestBed.inject(Router).url;
 
-  /** Contesta tocando, cuando la pregunta ya admite toques. */
   async function tap(label: string) {
-    await wait(330);
     harness.detectChanges();
-    const button = [...harness.routeNativeElement!.querySelectorAll('button')].find((b) => b.textContent?.trim() === label);
+    const buttons = [...harness.routeNativeElement!.querySelectorAll('button')];
+    const button = buttons.find((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').trim().startsWith(label));
     if (!button || button.disabled) throw new Error(`No se puede tocar «${label}» en: ${text()}`);
     button.click();
     await wait(10);
     harness.detectChanges();
   }
 
-  it('sin sesión, pregunta si ya tienes cuenta', async () => {
+  it('sin sesión, enseña el registro', async () => {
     await open('/');
 
-    expect(url()).toBe('/hola');
-    expect(text()).toContain('¿Ya tienes cuenta?');
+    expect(url()).toBe('/registro');
+    expect(text()).toContain('Ya tengo cuenta');
   });
 
   it('la primera vez que entra una cuenta pregunta con qué mano, y lo recuerda', async () => {
@@ -84,7 +80,7 @@ describe('una pregunta cada vez', () => {
 
     expect(url()).toBe('/inicio');
     expect(localStorage.getItem('mano:1')).toBe('izquierda');
-    expect(harness.routeNativeElement!.querySelector('.rounded-r-\\[48px\\]')).not.toBeNull();
+    expect(harness.routeNativeElement!.querySelector('.flex-row-reverse nav')).not.toBeNull();
   });
 
   it('otra cuenta del mismo móvil tiene su propia mano', async () => {
@@ -105,7 +101,7 @@ describe('una pregunta cada vez', () => {
       await harness.fixture.whenStable();
 
       expect(url()).toBe('/bebe');
-      expect(text()).toContain('¿Ya ha nacido?');
+      expect(text()).toContain('Háblanos de tu bebé');
     });
 
     it('antes de nacer, ofrece preparar sus cosas', async () => {
@@ -114,72 +110,58 @@ describe('una pregunta cada vez', () => {
       await opening;
       await harness.fixture.whenStable();
 
-      expect(text()).toContain('Faltan');
       expect(text()).toContain('¡Ya ha nacido!');
-      expect(text()).not.toContain('Toma');
+      expect(text()).toContain('Fecha prevista');
+      expect(text()).not.toContain('Lo último');
     });
 
-    it('nacido, enseña el día y los tres apuntes', async () => {
+    it('nacido, enseña el día y ofrece repetir la última toma', async () => {
       const opening = open('/inicio', true);
       (await pending('/api/baby')).flush(leo);
       await opening;
-      const [request] = summaries();
       const now = new Date().toISOString();
-      request.flush({
-        feedings: 3, diapers: 2, sleepMinutes: 80, sleepingSince: now,
-        latest: [{ id: 1, kind: 'FEEDING', startedAt: now, endedAt: null, detail: 'BOTTLE', amount: 120, notes: null }],
-      });
-      await wait();
-      await harness.fixture.whenStable();
-
+      const bottle = { id: 1, kind: 'FEEDING', startedAt: now, endedAt: null, detail: 'BOTTLE', amount: 120, notes: null };
+      (await pending('/api/log/summary')).flush({ feedings: 3, diapers: 2, sleepMinutes: 80, sleepingSince: null, latest: [bottle] });
+      await wait(10);
+      for (const request of http.match((r) => r.url === '/api/log')) {
+        request.flush(request.request.urlWithParams.includes('FEEDING') ? [bottle] : []);
+      }
+      await wait(10);
+      harness.detectChanges();
       expect(text()).toContain('1 h 20 min');
       expect(text()).toContain('Biberón · 120 ml');
-      expect(text()).toContain('Se despierta');
+
+      const saving = tap('Repetir la toma');
+      const request = await pending('/api/log');
+      expect(request.request.method).toBe('POST');
+      expect(request.request.body).toMatchObject({ kind: 'FEEDING', detail: 'BOTTLE', amount: 120, endedAt: null });
+      request.flush({ ...bottle, id: 2 });
+      await saving;
     });
 
-    it('una toma como la última son cuatro toques, y se puede deshacer', async () => {
-      const opening = open('/toma', true);
-      await opening;
-      (await pending('/api/baby')).flush(leo);
-      const before = { id: 7, kind: 'FEEDING', startedAt: '2026-12-01T08:00:00Z', endedAt: null, detail: 'BOTTLE', amount: 90, notes: null };
-      (await pending('/api/log')).flush([before]);
-
-      await tap('Biberón');
-      expect(text()).toContain('¿90 ml, como la última vez?');
-      await tap('Sí, 90 ml');
-      await tap('Sí, ahora');
-      const saving = http.expectOne('/api/log');
-      expect(saving.request.method).toBe('POST');
-      expect(saving.request.body).toMatchObject({ kind: 'FEEDING', detail: 'BOTTLE', amount: 90, endedAt: null });
-      saving.flush({ ...saving.request.body, id: 8 });
-      await wait();
-      harness.detectChanges();
-      expect(text()).toContain('Biberón · 90 ml');
-
-      const undoing = tap('Deshacer');
-      (await pending('/api/log/8')).flush(null);
-      await undoing;
-    });
-
-    it('volver recupera la pregunta anterior', async () => {
-      await open('/panal', true);
-      (await pending('/api/baby')).flush(leo);
+    it('una toma se apunta con un toque, se ajusta y se puede deshacer', async () => {
+      await open('/tomas', true);
       (await pending('/api/log')).flush([]);
+      await wait(10);
+      await tap('Biberón');
+      const saving = await pending('/api/log');
+      expect(saving.request.body).toMatchObject({ kind: 'FEEDING', detail: 'BOTTLE', amount: 90 });
+      const saved = { ...saving.request.body, id: 8 };
+      saving.flush(saved);
+      (await pending('/api/log')).flush([saved]);
+      await wait(10);
+      await tap('Biberón: más');
+      expect(text()).toContain('95 ml');
 
-      await tap('Pis');
-      expect(text()).toContain('¿Y caca también?');
-      harness.routeNativeElement!.querySelector<HTMLButtonElement>('[aria-label=Volver]')!.click();
-      await wait(50);
-      harness.detectChanges();
-      expect(text()).toContain('¿Qué había?');
-      expect(url()).toBe('/panal');
+      await tap('Deshacer');
+      expect((await pending('/api/log/8')).request.method).toBe('DELETE');
     });
   });
 
-  it('con una invitación y sin sesión, la recuerda y pregunta si ya tienes cuenta', async () => {
+  it('con una invitación y sin sesión, la recuerda y avisa en el registro', async () => {
     await open('/unirse#pase');
 
-    expect(url()).toBe('/hola');
+    expect(url()).toBe('/registro');
     expect(text()).toContain('Te han invitado');
     expect(localStorage.getItem('invitacion')).toBe('pase');
   });
@@ -198,27 +180,24 @@ describe('una pregunta cada vez', () => {
     expect(text()).toContain('no se puede deshacer');
   });
 
-  it('registrarse pide un dato cada vez y no deja seguir si no vale', async () => {
+  it('registrarse dice lo que falla en cada campo', async () => {
     await open('/registro');
-    const type = (value: string) => {
-      const input = harness.routeNativeElement!.querySelector<HTMLInputElement>('form input:not([readonly])')!;
-      input.value = value;
-      input.dispatchEvent(new Event('input'));
+    const type = (name: string, value: string) => (harness.routeNativeElement!.querySelector<HTMLInputElement>(`input[name=${name}]`)!.value = value);
+    const send = () => {
+      harness.routeNativeElement!.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+      harness.detectChanges();
     };
-    type('An');
-    await tap('Seguir');
+    type('username', 'An');
+    send();
     expect(text()).toContain('De 3 a 30');
-    type('Ana');
-    await tap('Seguir');
-    type('ana@example.com');
-    await tap('Seguir');
-    type('una-clave-larga');
-    await tap('Seguir');
-    expect(text()).toContain('¿Aceptas los términos');
-    await tap('Sí, acepto');
-    await tap('No');
+    expect(text()).toContain('Tienes que aceptarlos');
+    type('username', 'Ana');
+    type('email', 'ana@example.com');
+    type('password', 'una-clave-larga');
+    await tap('Acepto');
+    send();
 
-    const request = http.expectOne('/api/auth/register');
+    const request = await pending('/api/auth/register');
     expect(request.request.body).toEqual({
       username: 'Ana', email: 'ana@example.com', password: 'una-clave-larga', acceptedTerms: true, acceptsNews: false,
     });

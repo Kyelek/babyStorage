@@ -5,3 +5,42 @@
 body {
   @apply m-0 bg-crema font-sans text-tinta;
 }
+
+/* Las piezas de la guía "Estilos nuevos". */
+@layer components {
+  /* La acción de la pantalla: una, y abajo del todo. */
+  .principal {
+    @apply flex min-h-[60px] w-full touch-manipulation items-center justify-center rounded-full bg-[#8a4a58] px-3.5 text-center text-[19px] font-bold leading-tight text-white disabled:opacity-60;
+  }
+  .secundario {
+    @apply flex min-h-[54px] w-full touch-manipulation items-center justify-center rounded-full border-2 border-azul bg-white px-2.5 text-center font-bold leading-tight disabled:opacity-60;
+  }
+  /* Un toque y queda apuntado. */
+  .opcion {
+    @apply flex min-h-[78px] w-full touch-manipulation flex-col items-center justify-center rounded-3xl border-2 border-azul bg-white px-1.5 py-1 text-center text-[17px] font-bold leading-tight disabled:opacity-60;
+  }
+  .opcion-principal {
+    @apply border-[#8a4a58] bg-[#8a4a58] text-white;
+  }
+  .tarjeta {
+    @apply rounded-[20px] bg-white px-3.5 py-3;
+  }
+  .marco {
+    @apply rounded-3xl border-[5px] border-azul bg-white px-3 py-2.5 shadow-[inset_0_0_0_4px_#f8dcdf];
+  }
+  .fila {
+    @apply flex min-h-[48px] w-full items-center gap-2.5 rounded-2xl bg-white px-3.5 py-1.5 text-left leading-snug;
+  }
+  .dato {
+    @apply font-titulo text-[34px] font-extrabold leading-none text-[#8a4a58];
+  }
+  .subtitulo {
+    @apply mx-0.5 mt-1 font-titulo text-xl font-extrabold leading-tight;
+  }
+  .campo {
+    @apply min-h-[52px] w-full rounded-full border-2 border-azul bg-white px-5 text-base font-normal outline-none focus:border-[#8a4a58];
+  }
+  .gris {
+    @apply text-[#5f5866];
+  }
+}

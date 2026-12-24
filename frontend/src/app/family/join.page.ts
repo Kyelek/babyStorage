@@ -1,8 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Ask } from '../ask/ask';
-import { Question } from '../ask/question';
+import { Welcome } from '../ui/welcome';
 import { FamilyApi, Invitation } from '../core/family';
 import { pendingInvitation } from '../core/invitation';
 import { Submission } from '../core/submission';
@@ -10,8 +9,29 @@ import { Submission } from '../core/submission';
 /** Aceptar o no el enlace para compartir. Se llega con la sesión ya abierta. */
 @Component({
   selector: 'app-join',
-  imports: [Ask],
-  template: `<app-ask [view]="view()" [submission]="submission" [ready]="!!invitation() || !!submission.error()" [canBack]="false" />`,
+  imports: [Welcome],
+  template: `
+    <app-welcome [submission]="submission">
+      @if (invitation(); as i) {
+        <h2 class="break-words font-titulo text-[30px] font-extrabold leading-tight text-[#8a4a58]">{{ i.invitedBy }} te invita</h2>
+        <p>Veréis y cambiaréis lo mismo{{ i.babyName ? ' de ' + i.babyName : '' }}: inventario, tomas, sueño, pañales, peso y citas.</p>
+        @if (i.hasData) {
+          <p class="rounded-[18px] bg-[#fbeed8] px-3.5 py-3 text-[15px]"><b>Lo que ya tenías se juntará con lo suyo y no se puede deshacer.</b> Si después dejas de compartir, empiezas de cero. Los datos del bebé serán los de {{ i.invitedBy }}, si ya los ha puesto.</p>
+        }
+      } @else if (!submission.error()) {
+        <p role="status" class="gris text-center">Cargando…</p>
+      }
+      <div botones class="flex flex-col gap-2.5">
+        @if (invitation(); as i) {
+          <button type="button" (click)="decline()" class="secundario">Ahora no</button>
+          <button type="button" (click)="accept()" [disabled]="submission.busy()" class="principal">{{ i.hasData ? 'Aceptar y juntar' : 'Aceptar' }}</button>
+        } @else if (submission.error()) {
+          @if (retry()) { <button type="button" (click)="load()" class="secundario">Reintentar</button> }
+          <button type="button" (click)="decline()" class="principal">Ir al inicio</button>
+        }
+      </div>
+    </app-welcome>
+  `,
 })
 export class JoinPage implements OnInit {
   private readonly api = inject(FamilyApi);
@@ -19,24 +39,6 @@ export class JoinPage implements OnInit {
   protected readonly submission = new Submission();
   protected readonly invitation = signal<Invitation | null>(null);
   protected readonly retry = signal(false);
-
-  protected readonly view = computed<Question>(() => {
-    const i = this.invitation();
-    if (!i) {
-      return {
-        title: 'Invitación', logo: true, question: 'No se puede abrir la invitación',
-        options: [...(this.retry() ? [{ label: 'Reintentar', act: () => this.load() }] : []), { label: 'Ir al inicio', act: () => this.decline() }],
-      };
-    }
-    const what = `Veréis y cambiaréis lo mismo${i.babyName ? ` de ${i.babyName}` : ''}.`;
-    return {
-      title: 'Invitación', logo: true, question: `${i.invitedBy} te invita. ¿Aceptas?`,
-      note: i.hasData
-        ? `${what} Lo que ya tenías se juntará con lo suyo y no se puede deshacer. Si después dejas de compartir, empiezas de cero. Los datos del bebé serán los de ${i.invitedBy}, si ya los ha puesto.`
-        : what,
-      options: [{ label: 'Ahora no', act: () => this.decline() }, { label: i.hasData ? 'Aceptar y juntar' : 'Aceptar', act: () => this.accept() }],
-    };
-  });
 
   ngOnInit(): void {
     void this.load();

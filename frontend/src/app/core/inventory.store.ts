@@ -78,7 +78,13 @@ export const InventoryStore = signalStore(
   { providedIn: 'root' },
   withState<{ snapshot: Snapshot | null }>({ snapshot: null }),
   withMethods((store, http = inject(HttpClient)) => {
-    const load = async () => patchState(store, { snapshot: await firstValueFrom(http.get<Snapshot>(URL)) });
+    let latest = 0;
+    /** Si se pide otra vez antes de que llegue, solo vale la última respuesta. */
+    const load = async () => {
+      const mine = ++latest;
+      const snapshot = await firstValueFrom(http.get<Snapshot>(URL));
+      if (mine === latest) patchState(store, { snapshot });
+    };
     const change = async <T>(request: Parameters<typeof firstValueFrom<T>>[0]): Promise<T> => {
       const result = await firstValueFrom(request);
       await load();
@@ -117,6 +123,7 @@ export const InventoryStore = signalStore(
 
       /** Al salir, para que la siguiente cuenta no vea este inventario. */
       clear(): void {
+        latest++;
         patchState(store, { snapshot: null });
       },
     };

@@ -35,4 +35,18 @@ describe('inventario', () => {
     expect(store.snapshot()).toBeNull();
     http.verify();
   });
+
+  it('si se pide dos veces seguidas, una respuesta que llega tarde no pisa la última', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    const http = TestBed.inject(HttpTestingController);
+    const store = TestBed.inject(InventoryStore);
+
+    const loads = [store.load(), store.load()];
+    const [first, second] = http.match('/api/inventory');
+    second.flush(snapshot);
+    first.flush({ items: [], sections: [] });
+    await Promise.all(loads);
+
+    expect(store.snapshot()?.items).toHaveLength(1);
+  });
 });

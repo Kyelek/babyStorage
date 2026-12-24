@@ -14,16 +14,20 @@ const MESSAGES: Record<string, string> = {
   ALREADY_SLEEPING: 'Ya hay un sueño sin terminar. Márcalo como despierto primero.',
   INVITATION_INVALID: 'Ese enlace ya se ha usado, ha caducado o se ha anulado. Pide otro.',
   OWN_INVITATION: 'Este enlace lo has creado tú: envíaselo a la otra persona.',
-  ALREADY_SHARING: 'Ya compartes un bebé. Para aceptar otra invitación, deja de compartir desde el menú, en Compartir con otra persona.',
+  ALREADY_SHARING: 'Ya compartes un bebé. Para aceptar otra invitación, deja de compartir antes, en Más y Compartir.',
   FAMILY_FULL: 'Ese bebé ya lo comparten dos personas, que es el máximo.',
   WRONG_PASSWORD: 'La contraseña no es correcta.',
-  SECTION_EXISTS: 'Ya hay una sección con ese nombre.',
+  SECTION_EXISTS: 'Ya hay una lista con ese nombre.',
 };
 
 export function errorMessage(error: unknown): string {
+  if (error instanceof Notice) return error.message;
   const code = error instanceof HttpErrorResponse ? error.error?.error : undefined;
   return MESSAGES[code] ?? 'No hemos podido conectar. Inténtalo de nuevo.';
 }
+
+/** Un error con un texto que ya se puede enseñar. */
+export class Notice extends Error {}
 
 /** El estado de un envío: ocupado, lento o con error. */
 export class Submission {
@@ -45,6 +49,16 @@ export class Submission {
       clearTimeout(timer);
       this.busy.set(false);
       this.slow.set(false);
+    }
+  }
+
+  /** Lo que no tiene que esperar ni hacer esperar: varios toques seguidos o algo en segundo plano. */
+  async quick(action: () => Promise<unknown>): Promise<void> {
+    this.error.set('');
+    try {
+      await action();
+    } catch (error) {
+      this.error.set(errorMessage(error));
     }
   }
 }

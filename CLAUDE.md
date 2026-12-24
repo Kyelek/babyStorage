@@ -74,4 +74,4 @@ Reglas obligatorias:
 ## 8. Diseño
 - Nombre visible de la aplicación: **Mi bebé y yo**.
 - Estilo pastel (crema, rosa y azul) como en `docs/design/referencia-registro.jpeg`. La primera pantalla es el registro.
-- En `desarrollo-una-mano`: una pregunta por pantalla y tres respuestas como mucho, abajo y del lado de la mano elegida. Lo explica `docs/ideas/una-mano.md`.
+- En `desarrollo-una-mano`: una cartilla con separadores en el borde de la mano elegida, el centro para leer y las opciones a la vista abajo. Lo explica `docs/ideas/una-mano.md`.
