@@ -248,6 +248,8 @@ await see('Lleva despierto');
 await tab('Peso');
 await tap('Gramos: más', 'Gramos: más', 'Kilos: menos', 'Guardar 3,42 kg');
 await tap('Cuándo: antes', 'Listo');
+// "Ayer" también se lee mientras se guarda: hay que esperar a que se cierre el apunte
+await button('Guardar 3,42 kg').waitFor();
 await see('Ayer');
 await tap('Kilos: más', 'Guardar 3,52 kg', 'Listo');
 await see('+100 g desde el anterior');
