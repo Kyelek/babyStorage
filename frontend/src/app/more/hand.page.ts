@@ -10,7 +10,7 @@ import { Welcome } from '../ui/welcome';
   template: `
     <app-welcome>
       <h2 class="font-titulo text-[28px] font-extrabold leading-tight text-[#8a4a58]">¿Con qué mano usas el móvil?</h2>
-      <p class="gris">Los separadores y los botones saldrán de ese lado. Lo puedes cambiar en «Más».</p>
+      <p class="gris">El menú y los botones saldrán de ese lado. Lo puedes cambiar en «Más».</p>
       <div botones class="grid grid-cols-2 gap-2">
         <button type="button" (click)="choose('izquierda')" class="opcion min-h-[96px]">Izquierda</button>
         <button type="button" (click)="choose('derecha')" class="opcion min-h-[96px]">Derecha</button>

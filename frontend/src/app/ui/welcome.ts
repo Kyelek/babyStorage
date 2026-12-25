@@ -1,8 +1,8 @@
 import { Component, input } from '@angular/core';
 import { Submission } from '../core/submission';
-import { SECTIONS } from './sheet';
+import { SECTIONS } from './section-menu';
 
-/** Las pantallas sin separadores: entrar, crear la cuenta y lo que se pregunta la primera vez. */
+/** Las pantallas sin menú: entrar, crear la cuenta y lo que se pregunta la primera vez. */
 @Component({
   selector: 'app-welcome',
   template: `

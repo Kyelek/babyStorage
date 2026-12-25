@@ -23,5 +23,5 @@ Las señales para llamar sin contar (bolsa rota, sangre, menos movimientos, fieb
 - Margen propio, no de las fuentes: un 10 % en la media, y se perdona haber olvidado apuntar una.
 - "Van cogiendo ritmo" y "Sin un ritmo claro" son una orientación nuestra: el ritmo es la diferencia que más se repite con las de Braxton Hicks.
 - Se guardan en el dispositivo (`localStorage`, por cuenta). Funciona sin cobertura y con el servidor dormido, a cambio de que la otra persona no las ve.
-- El separador se ve hasta que se marca que ha nacido.
+- La sección sale en el menú hasta que se marca que ha nacido.
 - Falta que lo revise una matrona antes de publicarlo para más gente.

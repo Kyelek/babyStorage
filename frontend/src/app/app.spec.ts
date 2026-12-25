@@ -80,7 +80,7 @@ describe('la cartilla', () => {
 
     expect(url()).toBe('/inicio');
     expect(localStorage.getItem('mano:1')).toBe('izquierda');
-    expect(harness.routeNativeElement!.querySelector('.flex-row-reverse nav')).not.toBeNull();
+    expect(harness.routeNativeElement!.querySelector('.pl-10')).not.toBeNull();
   });
 
   it('otra cuenta del mismo móvil tiene su propia mano', async () => {
