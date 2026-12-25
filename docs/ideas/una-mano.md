@@ -11,7 +11,7 @@ La primera versión hacía una pregunta por pantalla (hasta el commit 178be45). 
 
 ## Decidido
 - El backend no cambia: usa la misma API y las mismas cuentas que `desarrollo`.
-- Ocho separadores en el borde de la mano elegida, siempre a la vista. Lo que más se usa (tomas, sueño, pañales, inicio), abajo. Hasta que nace hay uno más, "Parto", abajo del todo.
+- Las secciones están en un menú recogido (2026-12-25): una bola en el borde de la mano elegida, a media altura. Al tocarla se despliegan hacia arriba y hacia abajo, y al elegir una se recogen. Antes eran separadores siempre a la vista. Hasta que nace hay una más, "Parto".
 - El centro enseña lo que ha pasado. Las opciones están abajo, todas a la vista.
 - Tomas, sueño y pañales se apuntan con un toque y después se ajustan o se deshacen.
 - La mano se pregunta al entrar por primera vez y se cambia en "Más". Se guarda por cuenta y en cada dispositivo (`localStorage`); para que siguiera a la cuenta a otro móvil haría falta un campo nuevo en el backend.

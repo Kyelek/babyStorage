@@ -28,8 +28,12 @@ const link = (name) => page.getByRole('link', { name });
 const shot = (name) => page.screenshot({ path: `${SHOTS}/${name}.png` });
 const step = (text) => console.log(`✓ ${text}`);
 const go = (path) => page.goto(`${WEB}/${path}`);
-/** Los separadores del borde. */
-const tab = (name) => page.getByRole('navigation').getByRole('link', { name }).click();
+/** Abre el menú de la bola, elige una sección y espera a que se recoja. */
+async function tab(name) {
+  await page.getByRole('button', { name: 'Abrir el menú' }).click();
+  await page.getByRole('navigation').getByRole('link', { name }).click();
+  await page.locator('nav[inert]').waitFor({ state: 'attached' });
+}
 const radio = (group, name) => page.getByRole('radiogroup', { name: group, exact: true }).getByRole('radio', { name, exact: true }).click();
 
 /** Toca varios botones seguidos. */
@@ -74,18 +78,36 @@ async function login(username, key) {
   await tap('Entrar');
 }
 
-/** Nada se sale por los lados y se ven los ocho separadores (nueve hasta que nace), en el borde de la mano y sin pisarse. */
+/**
+ * Nada se sale por los lados. La bola está a media altura en el borde de la mano, sin tapar ningún
+ * botón, y al abrirla caben las ocho secciones (nueve hasta que nace), sin pisarse.
+ */
 async function fits(side, count = 8) {
-  const { overflow, tabs, width, height } = await page.evaluate(() => ({
-    overflow: document.documentElement.scrollWidth - innerWidth, width: innerWidth, height: innerHeight,
-    tabs: [...document.querySelectorAll('nav a')].map((a) => { const r = a.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }),
-  }));
+  const boxes = (selector) => page.evaluate((selector) => [...document.querySelectorAll(selector)].map((e) => {
+    const { left, right, top, bottom } = e.getBoundingClientRect();
+    return { left, right, top, bottom };
+  }).filter((b) => b.right > b.left), selector);
+  const { width, height } = page.viewportSize();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   if (overflow > 0) throw new Error(`La pantalla se sale ${overflow}px`);
-  if (tabs.length !== count) throw new Error(`Hay ${tabs.length} separadores`);
+  await page.waitForTimeout(300);
+  const [ball] = await boxes('.menu-bola');
+  if (Math.abs((ball.top + ball.bottom) / 2 - height / 2) > 1 || (side === 'derecha' ? ball.right !== width : ball.left !== 0)) throw new Error(`Bola mal puesta: ${JSON.stringify(ball)}`);
+  for (const box of await boxes('app-sheet button, app-sheet a, app-sheet input')) {
+    if (box.right > ball.left && box.left < ball.right) throw new Error(`La bola tapa un botón: ${JSON.stringify(box)}`);
+  }
+  await page.getByRole('button', { name: 'Abrir el menú' }).click();
+  await page.waitForTimeout(600);
+  const tabs = await boxes('nav a');
+  if (tabs.length !== count) throw new Error(`Hay ${tabs.length} secciones`);
   tabs.forEach((t, i) => {
-    const edge = side === 'derecha' ? t.right > width - 20 : t.left < 20;
-    if (!edge || t.bottom > height + 1 || t.top < 0 || t.bottom - t.top < 44 || (i && t.top < tabs[i - 1].bottom - 1)) throw new Error(`Separador mal puesto: ${JSON.stringify(t)}`);
+    const edge = side === 'derecha' ? t.right === width : t.left === 0;
+    const covered = t.top < ball.bottom && t.bottom > ball.top;
+    if (!edge || covered || t.bottom > height || t.top < 0 || t.bottom - t.top < 44 || (i && t.top < tabs[i - 1].bottom)) throw new Error(`Sección mal puesta: ${JSON.stringify(t)}`);
   });
+  await page.getByRole('button', { name: 'Cerrar el menú' }).click();
+  await page.locator('nav[inert]').waitFor({ state: 'attached' });
+  await page.waitForTimeout(350);
 }
 
 const user = `prueba${Date.now() % 1_000_000}`;
@@ -108,9 +130,20 @@ step('registro, código del correo, mano zurda y bebé en camino');
 
 await tab('Más');
 await radio('Mano', 'Derecha');
-await page.waitForFunction(() => document.querySelector('nav').getBoundingClientRect().left > 200);
+await page.waitForFunction(() => document.querySelector('.menu-bola').getBoundingClientRect().left > 200);
 await fits('derecha', 9);
 await shot('05-mas');
+// Se cierra también tocando fuera y con Escape
+await tap('Abrir el menú');
+await page.waitForTimeout(90);
+await shot('05-menu-abriendo');
+await page.waitForTimeout(500);
+await shot('05-menu');
+await page.mouse.click(60, 300);
+await button('Abrir el menú').click();
+await page.keyboard.press('Escape');
+await button('Abrir el menú').waitFor();
+await see('¿Con qué mano usas el móvil?');
 
 // Contracciones: solo en este dispositivo, así que nada sale por la red
 await tab('Parto');
@@ -215,6 +248,8 @@ await see('Lleva despierto');
 await tab('Peso');
 await tap('Gramos: más', 'Gramos: más', 'Kilos: menos', 'Guardar 3,42 kg');
 await tap('Cuándo: antes', 'Listo');
+// "Ayer" también se lee mientras se guarda: hay que esperar a que se cierre el apunte
+await button('Guardar 3,42 kg').waitFor();
 await see('Ayer');
 await tap('Kilos: más', 'Guardar 3,52 kg', 'Listo');
 await see('+100 g desde el anterior');
@@ -391,7 +426,7 @@ await fits('derecha');
 await shot('22-inicio-pequeno');
 for (const path of ['tomas', 'inventario', 'inventario/articulo/nuevo', 'citas/nueva', 'mas']) {
   await go(path);
-  await page.getByRole('navigation').waitFor();
+  await button('Abrir el menú').waitFor();
   await page.waitForTimeout(400);
   await fits('derecha');
   await shot(`22-pequeno-${path.replaceAll('/', '-')}`);

@@ -9,7 +9,8 @@ import { ChoiceGroup } from '../ui/choice';
 import { clock } from '../ui/clock';
 import { DayStrip } from '../ui/day-strip';
 import { Icon } from '../ui/icon';
-import { SectionName, Sheet } from '../ui/sheet';
+import { SectionName } from '../ui/section-menu';
+import { Sheet } from '../ui/sheet';
 import { Stepper } from '../ui/stepper';
 import { WeightChart } from './weight-chart';
 

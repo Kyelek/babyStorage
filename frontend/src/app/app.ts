@@ -2,11 +2,12 @@ import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { FamilyApi } from './core/family';
 import { Live } from './core/live';
+import { SectionMenu } from './ui/section-menu';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
-  template: '<router-outlet />',
+  imports: [RouterOutlet, SectionMenu],
+  template: '<router-outlet /><app-section-menu />',
 })
 export class App {
   constructor() {
