@@ -11,7 +11,7 @@ La primera versión hacía una pregunta por pantalla (hasta el commit 178be45). 
 
 ## Decidido
 - El backend no cambia: usa la misma API y las mismas cuentas que `desarrollo`.
-- Ocho separadores en el borde de la mano elegida, siempre a la vista. Lo que más se usa (tomas, sueño, pañales, inicio), abajo.
+- Ocho separadores en el borde de la mano elegida, siempre a la vista. Lo que más se usa (tomas, sueño, pañales, inicio), abajo. Hasta que nace hay uno más, "Parto", abajo del todo.
 - El centro enseña lo que ha pasado. Las opciones están abajo, todas a la vista.
 - Tomas, sueño y pañales se apuntan con un toque y después se ajustan o se deshacen.
 - La mano se pregunta al entrar por primera vez y se cambia en "Más". Se guarda por cuenta y en cada dispositivo (`localStorage`); para que siguiera a la cuenta a otro móvil haría falta un campo nuevo en el backend.
@@ -25,5 +25,6 @@ La primera versión hacía una pregunta por pantalla (hasta el commit 178be45). 
 | `/inicio` | el día, lo último, avisos y repetir la toma |
 | `/tomas`, `/sueno`, `/panales`, `/peso` | apuntar, ver y corregir |
 | `/citas` | citas del médico |
+| `/parto` | contador de contracciones (`contracciones.md`) |
 | `/inventario` | todo, listas, lo que falta, regalos y lo que ya no le vale |
 | `/mas`, `/familia`, `/borrar-cuenta` | cuenta, compartir y mano |

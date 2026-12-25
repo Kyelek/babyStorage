@@ -5,7 +5,7 @@ interface Block {
   text: string[];
 }
 
-const UPDATED = '23 de diciembre de 2026';
+const UPDATED = '25 de diciembre de 2026';
 
 // Lo que cuenta esta página tiene que ser lo que hace la aplicación: si cambia una cosa, cambia la otra.
 const PRIVACY: Block[] = [
@@ -21,8 +21,12 @@ const PRIVACY: Block[] = [
     text: ['Las fotos de los artículos se guardan solo en el navegador donde las añades. No las recibimos ni las vemos. Si borras los datos del navegador o cambias de móvil, se pierden.'],
   },
   {
+    title: 'Las contracciones, tampoco',
+    text: ['Lo que apuntas en el contador de contracciones se guarda solo en este dispositivo. No lo recibimos ni lo ve la persona con la que compartes el bebé. Lo puedes borrar allí mismo, y se borra al borrar tu cuenta desde este dispositivo.'],
+  },
+  {
     title: 'Si compartes el bebé',
-    text: ['Puedes invitar a otra persona con un enlace. Verá y podrá cambiar todo lo apuntado y las citas, menos las fotos, y sabrá tu usuario. Envía el enlace solo a quien quieras darle ese acceso. Puedes dejar de compartir cuando quieras.'],
+    text: ['Puedes invitar a otra persona con un enlace. Verá y podrá cambiar todo lo apuntado y las citas, menos las fotos y las contracciones, y sabrá tu usuario. Envía el enlace solo a quien quieras darle ese acceso. Puedes dejar de compartir cuando quieras.'],
   },
   {
     title: 'Para qué lo usamos',
@@ -62,7 +66,8 @@ const TERMS: Block[] = [
   },
   {
     title: 'No sustituye al médico',
-    text: ['La aplicación solo guarda lo que apuntas. No da consejos de salud ni valora si algo es normal. Ante cualquier duda, habla con tu pediatra; en una urgencia, llama al 112.'],
+    text: ['La aplicación guarda lo que apuntas. No hace diagnósticos ni valora si algo es normal. Ante cualquier duda, habla con tu matrona, tu ginecólogo o tu pediatra; en una urgencia, llama al 112.',
+      'El contador de contracciones compara lo que apuntas con las pautas generales de varios servicios de salud. Puede equivocarse o no avisar: si te preocupa algo, llama aunque la aplicación no diga nada.'],
   },
   {
     title: 'Tu cuenta',
