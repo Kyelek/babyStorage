@@ -16,7 +16,7 @@ import { Sheet } from '../ui/sheet';
         <ul class="ml-5 list-disc">
           <li>Tu cuenta y los datos del bebé.</li>
           <li>Sus cosas, los apuntes y las citas.</li>
-          <li>Las fotos de este dispositivo.</li>
+          <li>Las fotos y las contracciones de este dispositivo.</li>
         </ul>
       </section>
       <p class="rounded-[18px] bg-[#fbeed8] px-3.5 py-3"><b>No se puede deshacer.</b> Si compartes el bebé, la otra persona lo conserva.</p>

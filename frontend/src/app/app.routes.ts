@@ -15,6 +15,7 @@ import { InventoryPage } from './inventory/inventory.page';
 import { ItemPage } from './inventory/item.page';
 import { ItemsPage } from './inventory/items.page';
 import { ListPage } from './inventory/list.page';
+import { LabourPage } from './labour/labour.page';
 import { DeleteAccountPage } from './more/delete-account.page';
 import { HandPage } from './more/hand.page';
 import { LegalPage } from './more/legal.page';
@@ -35,6 +36,7 @@ export const routes: Routes = [
   { path: 'sueno', component: DiaryPage, data: { kind: 'SLEEP' }, canActivate: [authGuard] },
   { path: 'panales', component: DiaryPage, data: { kind: 'DIAPER' }, canActivate: [authGuard] },
   { path: 'peso', component: DiaryPage, data: { kind: 'WEIGHT' }, canActivate: [authGuard] },
+  { path: 'parto', component: LabourPage, canActivate: [authGuard] },
   { path: 'citas', component: AppointmentsPage, canActivate: [authGuard] },
   { path: 'citas/nueva', component: AppointmentPage, canActivate: [authGuard] },
   { path: 'citas/:id', component: AppointmentPage, canActivate: [authGuard] },

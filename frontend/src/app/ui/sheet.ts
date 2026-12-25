@@ -1,10 +1,11 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { BabyStore } from '../core/baby.store';
 import { Hand } from '../core/hand';
 import { Submission } from '../core/submission';
 import { Icon, IconName } from './icon';
 
-export type SectionName = 'mas' | 'citas' | 'peso' | 'inventario' | 'inicio' | 'panales' | 'sueno' | 'tomas';
+export type SectionName = 'mas' | 'citas' | 'peso' | 'inventario' | 'inicio' | 'panales' | 'sueno' | 'tomas' | 'parto';
 
 /** Los separadores, de arriba abajo: lo que más se usa queda junto al pulgar. */
 export const SECTIONS: { name: SectionName; label: string; icon: IconName; color: string }[] = [
@@ -16,6 +17,8 @@ export const SECTIONS: { name: SectionName; label: string; icon: IconName; color
   { name: 'panales', label: 'Pañales', icon: 'panales', color: 'bg-[#fbeed8]' },
   { name: 'sueno', label: 'Sueño', icon: 'sueno', color: 'bg-[#cfe2ee]' },
   { name: 'tomas', label: 'Tomas', icon: 'tomas', color: 'bg-[#f9dde1]' },
+  // Solo hasta que nace: después, las tomas vuelven a ser lo primero que encuentra el pulgar
+  { name: 'parto', label: 'Parto', icon: 'parto', color: 'bg-[#fae5d3]' },
 ];
 
 /**
@@ -51,7 +54,7 @@ export const SECTIONS: { name: SectionName; label: string; icon: IconName; color
         }
       </div>
       <nav aria-label="Secciones" class="flex w-[76px] shrink-0 flex-col justify-end gap-1 pb-3.5" [class.items-end]="hand.left()">
-        @for (section of sections; track section.name) {
+        @for (section of sections(); track section.name) {
           <a [routerLink]="'/' + section.name" [attr.aria-current]="section.name === active() ? 'page' : null"
             class="flex h-[55px] touch-manipulation flex-col items-center justify-center font-bold leading-tight"
             [class]="tab(section.name, section.color)">
@@ -65,7 +68,11 @@ export const SECTIONS: { name: SectionName; label: string; icon: IconName; color
 })
 export class Sheet {
   protected readonly hand = inject(Hand);
-  protected readonly sections = SECTIONS;
+  private readonly babies = inject(BabyStore);
+  protected readonly sections = computed(() => {
+    const baby = this.babies.baby();
+    return SECTIONS.filter((s) => s.name !== 'parto' || this.active() === 'parto' || (baby && !baby.born));
+  });
   readonly active = input.required<SectionName>();
   readonly heading = input.required<string>();
   readonly sub = input('');
@@ -75,6 +82,11 @@ export class Sheet {
   readonly retry = output();
 
   protected readonly color = computed(() => SECTIONS.find((s) => s.name === this.active())!.color);
+
+  constructor() {
+    // Al entrar directamente en una sección todavía no se sabe si ha nacido
+    if (!this.babies.loaded()) void this.babies.load().catch(() => null);
+  }
 
   protected tab(name: SectionName, color: string): string {
     const left = this.hand.left();

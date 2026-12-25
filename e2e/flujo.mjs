@@ -74,14 +74,14 @@ async function login(username, key) {
   await tap('Entrar');
 }
 
-/** Nada se sale por los lados y se ven los ocho separadores, en el borde de la mano y sin pisarse. */
-async function fits(side) {
+/** Nada se sale por los lados y se ven los ocho separadores (nueve hasta que nace), en el borde de la mano y sin pisarse. */
+async function fits(side, count = 8) {
   const { overflow, tabs, width, height } = await page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth - innerWidth, width: innerWidth, height: innerHeight,
     tabs: [...document.querySelectorAll('nav a')].map((a) => { const r = a.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }),
   }));
   if (overflow > 0) throw new Error(`La pantalla se sale ${overflow}px`);
-  if (tabs.length !== 8) throw new Error(`Hay ${tabs.length} separadores`);
+  if (tabs.length !== count) throw new Error(`Hay ${tabs.length} separadores`);
   tabs.forEach((t, i) => {
     const edge = side === 'derecha' ? t.right > width - 20 : t.left < 20;
     if (!edge || t.bottom > height + 1 || t.top < 0 || t.bottom - t.top < 44 || (i && t.top < tabs[i - 1].bottom - 1)) throw new Error(`Separador mal puesto: ${JSON.stringify(t)}`);
@@ -102,15 +102,64 @@ await shot('03-bebe');
 await tap('Continuar');
 await see('¡Ya ha nacido!');
 await see('0 de 14 preparadas');
-await fits('izquierda');
+await fits('izquierda', 9);
 await shot('04-antes-de-nacer');
 step('registro, código del correo, mano zurda y bebé en camino');
 
 await tab('Más');
 await radio('Mano', 'Derecha');
 await page.waitForFunction(() => document.querySelector('nav').getBoundingClientRect().left > 200);
-await fits('derecha');
+await fits('derecha', 9);
 await shot('05-mas');
+
+// Contracciones: solo en este dispositivo, así que nada sale por la red
+await tab('Parto');
+await see('Cuenta las contracciones');
+await shot('05-parto-vacio');
+const calls = [];
+const listen = (request) => { if (request.method() !== 'GET' && !request.url().endsWith('/api/live/ticket')) calls.push(request.url()); };
+page.on('request', listen);
+await button(/^Empieza una/).click();
+await button(/^Ya ha parado/).waitFor();
+await page.waitForTimeout(1200);
+await page.reload();
+await button(/^Ya ha parado 0:0[1-9]/).click();
+await radio('Cómo ha sido', 'Fuerte');
+await see('· fuerte');
+// Faltan más de tres semanas: con una basta
+await see('Llama ya al hospital');
+await shot('05-parto-pronto');
+const soon = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+const { dueDate, ...rest } = await (await page.request.get(`${WEB}/api/baby`)).json();
+if (!(await page.request.put(`${WEB}/api/baby`, { data: { ...rest, dueDate: soon } })).ok()) throw new Error('No se ha cambiado la fecha');
+await fits('derecha', 9);
+/** Contracciones de 50 segundos que empezaron hace esos minutos. */
+const seed = async (ago) => {
+  await page.evaluate((ago) => {
+    const key = Object.keys(localStorage).find((k) => k.startsWith('contracciones:'));
+    const list = ago.map((m) => ({ start: Date.now() - m * 60000, end: Date.now() - m * 60000 + 50000, strength: 'MEDIUM' }));
+    localStorage.setItem(key, JSON.stringify({ first: true, list }));
+  }, ago);
+  await page.reload();
+};
+await seed([50, 41, 25, 21, 2]);
+await see('Sin un ritmo claro');
+await shot('05-parto-sin-ritmo');
+await seed([62, 57, 52, 47, 42, 37, 32, 27, 22, 17, 12, 7, 2]);
+await page.getByRole('alert').getByText('Puede que estés de parto').waitFor();
+await page.getByText('5 min', { exact: true }).waitFor();
+await shot('05-parto-aviso');
+await page.setViewportSize({ width: 360, height: 600 });
+await page.waitForTimeout(300);
+await fits('derecha', 9);
+await shot('05-parto-pequeno');
+await page.setViewportSize({ width: 390, height: 844 });
+await button(/^Cambiar la de las/).first().click();
+await tap('Borrar', 'Empezar de cero', '¿Seguro? Borrarlas todas');
+await see('Cuenta las contracciones');
+page.off('request', listen);
+if (calls.length) throw new Error(`Las contracciones han salido por la red: ${calls}`);
+step('contracciones: empezar, recargar a medias, parar, avisos y borrar');
 await tab('Inicio');
 await tap('¡Ya ha nacido!', 'Sí, hoy');
 await see('Todavía no has apuntado nada');

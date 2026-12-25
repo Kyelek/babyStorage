@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { BabyStore } from './baby.store';
+import { Contractions } from './contractions';
 import { Hand } from './hand';
 import { InventoryStore } from './inventory.store';
 import { Photos } from './photos';
@@ -13,6 +14,7 @@ export class Exit {
   private readonly babies = inject(BabyStore);
   private readonly inventory = inject(InventoryStore);
   private readonly hand = inject(Hand);
+  private readonly contractions = inject(Contractions);
   private readonly photos = inject(Photos);
   private readonly router = inject(Router);
 
@@ -27,6 +29,7 @@ export class Exit {
     // La cuenta ya no existe: si el dispositivo no deja borrar las fotos, no hay que parar por eso
     await this.photos.clear(id).catch(() => undefined);
     this.hand.forget(id);
+    this.contractions.forget(id);
     await this.leave('/registro');
   }
 
