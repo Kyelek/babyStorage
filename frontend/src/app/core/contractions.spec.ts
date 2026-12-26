@@ -1,4 +1,4 @@
-import { assess, averages, Contraction, lasting, Pregnancy, zone } from './contractions';
+import { assess, Contraction, Pregnancy, signs } from './contractions';
 
 const MIN = 60_000;
 const START = Date.UTC(2027, 0, 20, 10);
@@ -14,10 +14,10 @@ const level = (list: Contraction[], who: Pregnancy, after = 1) => assess(list, l
 
 describe('las contracciones', () => {
   it('mide de principio a principio, y solo la última hora', () => {
-    const { every: gap, lasts } = averages([...at([-300, -250]), ...at([0, 6, 10])]);
+    const { every: gap, lasts } = signs([...at([-300, -250]), ...at([0, 6, 10])], true);
     expect(gap).toBe(5 * MIN);
     expect(lasts).toBe(50_000);
-    expect(averages(at([0])).every).toBeNull();
+    expect(signs(at([0]), true).every).toBeNull();
   });
 
   it('primer parto: avisa con una hora cada 5 minutos, no antes', () => {
@@ -27,11 +27,28 @@ describe('las contracciones', () => {
     expect(level(every(7, 120), first)).toBe('rhythm');
   });
 
-  it('la frecuencia dice en qué tramo está, y cuánto llevan sin un parón', () => {
-    expect([12, 10, 7, 5, 3].map((m) => zone(m * MIN))).toEqual([0, 1, 1, 2, 2]);
-    expect(lasting(at([0, 40, 48, 55]))).toBe(15 * MIN);
+  it('dice cuáles de las tres se cumplen, y cuánto llevan a ese ritmo', () => {
+    expect(signs(every(5, 25), true)).toMatchObject({ time: 25 * MIN, met: [true, true, false] });
+    expect(signs(every(5, 60), true).met).toEqual([true, true, true]);
+    // Lo de antes de un parón o de juntarse no cuenta
+    expect(signs(at([0, 40, 45, 50]), true).time).toBe(10 * MIN);
+    expect(signs(every(8, 40), true)).toMatchObject({ time: 0, met: [false, true, false] });
+    expect(signs(every(8, 40), false).met).toEqual([true, true, false]);
+    expect(signs(at([0, 5, 10], 30), true).met[1]).toBe(false);
     expect(level(every(9, 27), first)).toBe('rhythm');
     expect(level(every(9, 27), other)).toBe('close');
+  });
+
+  it('las cortas lo dicen, pero no retrasan el aviso', () => {
+    const short = every(5, 60).map((c) => ({ ...c, end: c.start + 25_000 }));
+    expect(assess(short.slice(0, 6), short[5].start + MIN, first).text).toContain('aún son cortas');
+    expect(level(short, first)).toBe('labour');
+  });
+
+  it('una que se quedó sin cerrar en medio no se cuenta como larguísima', () => {
+    const list = at([0, 8, 16]);
+    list[1].end = null;
+    expect(level(list, first)).not.toBe('call');
   });
 
   it('si no es el primero, o no se sabe, avisa ya con una hora cada 10', () => {
@@ -55,17 +72,17 @@ describe('las contracciones', () => {
   });
 
   it('antes de la semana 37 basta una, y a las 37 ya no', () => {
-    expect(level(at([0]), { first: true, weeks: 36 })).toBe('urgent');
-    expect(level(at([0]), { first: true, weeks: 36 }, 90)).toBe('urgent');
+    expect(level(at([0]), { first: true, weeks: 36 })).toBe('call');
+    expect(level(at([0]), { first: true, weeks: 36 }, 90)).toBe('call');
     expect(level(at([0]), { first: true, weeks: 37 })).toBe('few');
   });
 
-  it('más de 2 minutos o seis en 10 minutos es urgente, aunque la contracción siga', () => {
-    expect(level(at([0], 125), first, 3)).toBe('urgent');
-    expect(level([{ start: START, end: null }], first, 2.1)).toBe('urgent');
+  it('más de 2 minutos o seis en 10 minutos hay que consultarlo, aunque la contracción siga', () => {
+    expect(level(at([0], 125), first, 3)).toBe('call');
+    expect(level([{ start: START, end: null }], first, 2.1)).toBe('call');
     expect(level(at([0], 120), first, 3)).toBe('few');
-    expect(level(at([0, 2, 4, 6, 8, 10]), first)).toBe('urgent');
-    expect(level(at([0, 2, 4, 6, 8, 10, 25]), first)).toBe('urgent');
-    expect(level(at([0, 2.5, 5, 7.5, 10]), first)).not.toBe('urgent');
+    expect(level(at([0, 2, 4, 6, 8, 10]), first)).toBe('call');
+    expect(level(at([0, 2, 4, 6, 8, 10, 25]), first)).toBe('call');
+    expect(level(at([0, 2.5, 5, 7.5, 10]), first)).not.toBe('call');
   });
 });

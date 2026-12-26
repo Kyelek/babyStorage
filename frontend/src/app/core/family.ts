@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { BabyStore } from './baby.store';
+import { Contractions } from './contractions.store';
 import { InventoryStore } from './inventory.store';
 
 export interface Member {
@@ -33,6 +34,7 @@ export class FamilyApi {
   private readonly http = inject(HttpClient);
   private readonly babies = inject(BabyStore);
   private readonly inventory = inject(InventoryStore);
+  private readonly contractions = inject(Contractions);
   private readonly router = inject(Router);
 
   find(): Promise<Family> {
@@ -69,6 +71,7 @@ export class FamilyApi {
   async restart(): Promise<void> {
     this.babies.clear();
     this.inventory.clear();
+    this.contractions.renew();
     // Si ya está en el inicio, sin esto no se volvería a cargar
     await this.router.navigateByUrl('/', { skipLocationChange: true });
     await this.router.navigateByUrl('/inicio');

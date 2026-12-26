@@ -14,6 +14,7 @@ enum class Topic {
     LOG,
     APPOINTMENTS,
     BABY,
+    CONTRACTIONS,
 
     /** Someone joined or left. */
     FAMILY,

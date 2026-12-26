@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
 import { BabyStore } from './baby.store';
-import { Contractions } from './contractions';
+import { Contractions } from './contractions.store';
 import { Hand } from './hand';
 import { InventoryStore } from './inventory.store';
 import { Photos } from './photos';

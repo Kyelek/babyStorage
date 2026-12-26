@@ -155,20 +155,17 @@ await page.keyboard.press('Escape');
 await button('Abrir el menú').waitFor();
 await see('¿Con qué mano usas el móvil?');
 
-// Contracciones: solo en este dispositivo, así que nada sale por la red
+// Contracciones: cuentan al instante y se guardan en el servidor
 await tab('Parto');
 await see('Cuenta las contracciones');
 await shot('05-parto-vacio');
-const calls = [];
-const listen = (request) => { if (request.method() !== 'GET' && !request.url().endsWith('/api/live/ticket')) calls.push(request.url()); };
-page.on('request', listen);
 await button(/^Empieza una/).click();
 await button(/^Ya ha parado/).waitFor();
 await page.waitForTimeout(1200);
 await page.reload();
 await button(/^Ya ha parado 0:0[1-9]/).click();
 // Faltan más de tres semanas: con una basta
-await see('Llama ya al hospital');
+await see('Llama a tu hospital');
 await shot('05-parto-pronto');
 const soon = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
 const { dueDate, ...rest } = await (await page.request.get(`${WEB}/api/baby`)).json();
@@ -176,11 +173,12 @@ if (!(await page.request.put(`${WEB}/api/baby`, { data: { ...rest, dueDate: soon
 await fits('derecha', 9);
 /** Contracciones de 50 segundos que empezaron hace esos minutos. */
 const seed = async (ago) => {
-  await page.evaluate((ago) => {
-    const key = Object.keys(localStorage).find((k) => k.startsWith('contracciones:'));
-    const list = ago.map((m) => ({ start: Date.now() - m * 60000, end: Date.now() - m * 60000 + 50000 }));
-    localStorage.setItem(key, JSON.stringify({ first: true, list }));
-  }, ago);
+  await page.request.delete(`${WEB}/api/contractions`);
+  await page.request.put(`${WEB}/api/contractions/first-birth`, { data: { firstBirth: true } });
+  for (const m of ago) {
+    const start = Date.now() - m * 60000;
+    await page.request.put(`${WEB}/api/contractions/${start}`, { data: { end: start + 50000 } });
+  }
   await page.reload();
 };
 await seed([50, 41, 25, 21, 2]);
@@ -188,11 +186,13 @@ await see('Sin un ritmo claro');
 await shot('05-parto-sin-ritmo');
 await seed([22, 17, 12, 7, 2]);
 await see('Puede estar empezando');
-await see('5 o menos');
+await see('máx. 5 min');
 await shot('05-parto-empezando');
 await seed([62, 57, 52, 47, 42, 37, 32, 27, 22, 17, 12, 7, 2]);
 await page.getByRole('alert').getByText('Puede que estés de parto').waitFor();
-await page.getByText('5 min', { exact: true }).waitFor();
+await see('Las tres a la vez indican parto');
+if ((await page.getByText('Se cumple:').count()) !== 3) throw new Error('No se cumplen las tres');
+if (await page.getByText('112').count()) throw new Error('Sigue saliendo el 112');
 await shot('05-parto-aviso');
 await page.setViewportSize({ width: 360, height: 600 });
 await page.waitForTimeout(300);
@@ -209,9 +209,20 @@ await tap('No es el primer parto · Cambiar');
 await radio('Primer parto', 'Sí');
 await tap('Empezar de cero', '¿Seguro? Borrarlas todas');
 await see('Cuenta las contracciones');
-page.off('request', listen);
-if (calls.length) throw new Error(`Las contracciones han salido por la red: ${calls}`);
 step('contracciones: empezar, recargar a medias, parar, avisos y borrar');
+
+// Sin conexión se sigue contando, y al volver se manda
+await page.context().setOffline(true);
+await button(/^Empieza una/).click();
+await see('Sin conexión');
+await page.waitForTimeout(1000);
+await button(/^Ya ha parado/).click();
+await shot('05-parto-sin-conexion');
+await page.context().setOffline(false);
+await gone('Sin conexión');
+if ((await (await page.request.get(`${WEB}/api/contractions`)).json()).contractions.length !== 1) throw new Error('No ha llegado la de sin conexión');
+await tap('Empezar de cero', '¿Seguro? Borrarlas todas');
+step('contracciones sin conexión: se cuentan y llegan después');
 await tab('Inicio');
 await tap('¡Ya ha nacido!', 'Sí, hoy');
 await see('Todavía no has apuntado nada');
@@ -512,6 +523,23 @@ await tap('Biberón: menos', 'Listo');
 page = first;
 await see('Biberón · 90 ml');
 step('compartir: la otra persona acepta y lo que apunta aparece al momento');
+
+// Una la empieza y la otra la para. El bebé ya ha nacido, así que se entra por la dirección
+await go('parto');
+page = second;
+await go('parto');
+await button(/^Empieza una/).click();
+page = first;
+await button(/^Ya ha parado/).waitFor();
+await page.waitForTimeout(2200);
+await button(/^Ya ha parado/).click();
+page = second;
+await button(/^Empieza una/).waitFor();
+await see('Sigue contando');
+await shot('25-parto-compartido');
+page = first;
+step('compartir: una persona empieza la contracción y la otra la para');
+
 
 await go('familia');
 await button(/^Quitar a/).click();

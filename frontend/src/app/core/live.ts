@@ -4,7 +4,7 @@ import { firstValueFrom, Subject } from 'rxjs';
 import { SessionStore } from './session.store';
 
 /** Qué ha cambiado la otra persona. Los datos se vuelven a pedir por la API de siempre. */
-export type Topic = 'inventory' | 'log' | 'appointments' | 'baby' | 'family' | 'moved';
+export type Topic = 'inventory' | 'log' | 'appointments' | 'baby' | 'contractions' | 'family' | 'moved';
 
 const FIRST_RETRY_MS = 2000;
 const MAX_RETRY_MS = 60_000;

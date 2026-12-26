@@ -64,6 +64,7 @@ private val TOPICS = mapOf(
     "/api/log" to Topic.LOG,
     "/api/appointments" to Topic.APPOINTMENTS,
     "/api/baby" to Topic.BABY,
+    "/api/contractions" to Topic.CONTRACTIONS,
 )
 
 /** Tells the family about every change that went well, so that no route can forget to. */
