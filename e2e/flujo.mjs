@@ -93,17 +93,23 @@ async function fits(side, count = 8) {
   await page.waitForTimeout(300);
   const [ball] = await boxes('.menu-bola');
   if (Math.abs((ball.top + ball.bottom) / 2 - height / 2) > 1 || (side === 'derecha' ? ball.right !== width : ball.left !== 0)) throw new Error(`Bola mal puesta: ${JSON.stringify(ball)}`);
+  const [content] = await boxes('app-sheet main');
+  if (Math.abs((content.left + content.right) / 2 - width / 2) > 1) throw new Error(`No está centrada: ${JSON.stringify(content)}`);
   for (const box of await boxes('app-sheet button, app-sheet a, app-sheet input')) {
     if (box.right > ball.left && box.left < ball.right) throw new Error(`La bola tapa un botón: ${JSON.stringify(box)}`);
   }
   await page.getByRole('button', { name: 'Abrir el menú' }).click();
   await page.waitForTimeout(600);
-  const tabs = await boxes('nav a');
-  if (tabs.length !== count) throw new Error(`Hay ${tabs.length} secciones`);
-  tabs.forEach((t, i) => {
-    const edge = side === 'derecha' ? t.right === width : t.left === 0;
-    const covered = t.top < ball.bottom && t.bottom > ball.top;
-    if (!edge || covered || t.bottom > height || t.top < 0 || t.bottom - t.top < 44 || (i && t.top < tabs[i - 1].bottom)) throw new Error(`Sección mal puesta: ${JSON.stringify(t)}`);
+  const sections = await boxes('nav a');
+  if (sections.length !== count) throw new Error(`Hay ${sections.length} secciones`);
+  const center = (b) => [(b.left + b.right) / 2, (b.top + b.bottom) / 2];
+  sections.forEach((b, i) => {
+    const size = b.right - b.left;
+    if (size < 60 || b.left < 0 || b.right > width || b.top < 0 || b.bottom > height) throw new Error(`Sección fuera de la pantalla: ${JSON.stringify(b)}`);
+    for (const other of [...sections.slice(i + 1), { ...ball }]) {
+      const [[x, y], [x2, y2]] = [center(b), center(other)];
+      if (Math.hypot(x - x2, y - y2) < size) throw new Error(`Secciones que se pisan: ${JSON.stringify([b, other])}`);
+    }
   });
   await page.getByRole('button', { name: 'Cerrar el menú' }).click();
   await page.locator('nav[inert]').waitFor({ state: 'attached' });
@@ -125,6 +131,10 @@ await tap('Continuar');
 await see('¡Ya ha nacido!');
 await see('0 de 14 preparadas');
 await fits('izquierda', 9);
+await tap('Abrir el menú');
+await page.waitForTimeout(600);
+await shot('04-menu-izquierda');
+await tap('Cerrar el menú');
 await shot('04-antes-de-nacer');
 step('registro, código del correo, mano zurda y bebé en camino');
 
@@ -139,7 +149,7 @@ await page.waitForTimeout(90);
 await shot('05-menu-abriendo');
 await page.waitForTimeout(500);
 await shot('05-menu');
-await page.mouse.click(60, 300);
+await page.mouse.click(40, 60);
 await button('Abrir el menú').click();
 await page.keyboard.press('Escape');
 await button('Abrir el menú').waitFor();
@@ -157,8 +167,6 @@ await button(/^Ya ha parado/).waitFor();
 await page.waitForTimeout(1200);
 await page.reload();
 await button(/^Ya ha parado 0:0[1-9]/).click();
-await radio('Cómo ha sido', 'Fuerte');
-await see('· fuerte');
 // Faltan más de tres semanas: con una basta
 await see('Llama ya al hospital');
 await shot('05-parto-pronto');
@@ -170,7 +178,7 @@ await fits('derecha', 9);
 const seed = async (ago) => {
   await page.evaluate((ago) => {
     const key = Object.keys(localStorage).find((k) => k.startsWith('contracciones:'));
-    const list = ago.map((m) => ({ start: Date.now() - m * 60000, end: Date.now() - m * 60000 + 50000, strength: 'MEDIUM' }));
+    const list = ago.map((m) => ({ start: Date.now() - m * 60000, end: Date.now() - m * 60000 + 50000 }));
     localStorage.setItem(key, JSON.stringify({ first: true, list }));
   }, ago);
   await page.reload();
@@ -178,6 +186,10 @@ const seed = async (ago) => {
 await seed([50, 41, 25, 21, 2]);
 await see('Sin un ritmo claro');
 await shot('05-parto-sin-ritmo');
+await seed([22, 17, 12, 7, 2]);
+await see('Puede estar empezando');
+await see('5 o menos');
+await shot('05-parto-empezando');
 await seed([62, 57, 52, 47, 42, 37, 32, 27, 22, 17, 12, 7, 2]);
 await page.getByRole('alert').getByText('Puede que estés de parto').waitFor();
 await page.getByText('5 min', { exact: true }).waitFor();
@@ -187,8 +199,15 @@ await page.waitForTimeout(300);
 await fits('derecha', 9);
 await shot('05-parto-pequeno');
 await page.setViewportSize({ width: 390, height: 844 });
-await button(/^Cambiar la de las/).first().click();
-await tap('Borrar', 'Empezar de cero', '¿Seguro? Borrarlas todas');
+await tap('Ver todas (13)');
+await button(/^Borrar la de las/).first().click();
+await button(/^Sí, borrar la de las/).click();
+if ((await button(/^Borrar la de las/).count()) !== 12) throw new Error('No se ha borrado solo una');
+await tap('Es el primer parto · Cambiar');
+await radio('Primer parto', 'No');
+await tap('No es el primer parto · Cambiar');
+await radio('Primer parto', 'Sí');
+await tap('Empezar de cero', '¿Seguro? Borrarlas todas');
 await see('Cuenta las contracciones');
 page.off('request', listen);
 if (calls.length) throw new Error(`Las contracciones han salido por la red: ${calls}`);
@@ -429,8 +448,13 @@ for (const path of ['tomas', 'inventario', 'inventario/articulo/nuevo', 'citas/n
   await button('Abrir el menú').waitFor();
   await page.waitForTimeout(400);
   await fits('derecha');
+  if (path === 'mas') {
+    await tap('Abrir el menú');
+    await page.waitForTimeout(600);
+  }
   await shot(`22-pequeno-${path.replaceAll('/', '-')}`);
 }
+await tap('Cerrar el menú');
 await page.setViewportSize({ width: 390, height: 844 });
 step('repetir la toma desde el inicio, y pantallas pequeñas');
 

@@ -45,55 +45,79 @@ body {
   }
 }
 
-/* El menú de la bola: ui/section-menu.ts. */
+/* El menú en abanico: ui/section-menu.ts. */
 @layer components {
   .menu {
-    /* Alto de cada separador: el que quepa, con cinco hacia abajo en media pantalla */
-    --alto: min(56px, calc((50dvh - 38px) / 5 - 4px));
-    @apply pointer-events-none fixed inset-0 z-10 mx-auto max-w-[480px] overflow-hidden;
+    /* Unidad del abanico: 1px, o menos si la pantalla es muy baja */
+    --u: min(1px, 100dvh / 540);
+    --lado: 1;
+    /* `clip` y no `hidden`: al enfocar una sección, el navegador podría desplazarlo por dentro */
+    @apply pointer-events-none fixed inset-0 z-10 mx-auto max-w-[480px] overflow-clip;
   }
   .menu-fondo {
     @apply absolute inset-0 bg-tinta/30 opacity-0 transition-opacity duration-200;
   }
+  .menu-disco {
+    width: calc(530 * var(--u));
+    height: calc(530 * var(--u));
+    right: calc(-265 * var(--u));
+    top: calc(50% - 265 * var(--u));
+    transform: scale(0.1);
+    transition: transform 240ms ease-in 60ms, opacity 160ms ease-in 140ms;
+    @apply absolute rounded-full bg-white opacity-0 shadow-xl;
+  }
   .menu-bola {
-    @apply pointer-events-auto absolute right-0 top-1/2 z-10 flex h-[68px] w-[34px] -translate-y-1/2 touch-manipulation items-center justify-center rounded-l-full bg-[#8a4a58] pl-1 text-white shadow-md transition-[width] duration-200;
+    @apply pointer-events-auto absolute right-0 top-1/2 z-10 flex h-[76px] w-7 -translate-y-1/2 touch-manipulation items-center justify-center rounded-l-full bg-[#8a4a58] text-white shadow-md transition-[width] duration-200;
   }
-  .separador {
-    --lejos: calc(var(--s) * (34px - var(--alto) / 2) + var(--d) * (var(--alto) + 4px));
-    height: var(--alto);
-    top: calc(50% - var(--alto) / 2 + var(--lejos));
-    transform: translateY(calc(-1 * var(--lejos))) scale(0.3);
-    transform-origin: right center;
-    /* Al recogerse, primero los de las puntas */
-    transition: transform 200ms ease-in, opacity 160ms ease-in, visibility 0s 280ms;
-    transition-delay: calc((4 - var(--n)) * 20ms), calc((4 - var(--n)) * 20ms), 280ms;
-    @apply invisible absolute right-0 flex w-[84px] touch-manipulation flex-col items-center justify-center rounded-l-[20px] text-[13px] font-bold leading-tight opacity-0 shadow-md;
+  .menu-seccion {
+    --a: calc(78 * var(--u));
+    width: var(--a);
+    height: var(--a);
+    right: calc(var(--x) * var(--u) - var(--a) / 2);
+    top: calc(50% + var(--y) * var(--u) - var(--a) / 2);
+    font-size: calc(13 * var(--u));
+    transform: translate(calc(var(--lado) * var(--x) * var(--u)), calc(-1 * var(--y) * var(--u))) scale(0.2);
+    transition: transform 220ms ease-in, opacity 180ms ease-in, visibility 0s 300ms;
+    @apply invisible absolute flex touch-manipulation flex-col items-center justify-center gap-0.5 rounded-full border-[#f4d3d6] font-bold leading-tight opacity-0;
   }
-  .separador[aria-current] {
-    @apply w-[96px] text-[#8a4a58];
+  .menu-seccion[aria-current] {
+    @apply bg-[#8a4a58] text-white;
   }
   .abierto .menu-fondo {
     @apply pointer-events-auto opacity-100;
   }
-  .abierto .menu-bola {
-    @apply w-[46px];
-  }
-  .abierto .separador {
+  .abierto .menu-disco {
     transform: none;
-    transition: transform 260ms cubic-bezier(0.2, 1.3, 0.4, 1), opacity 140ms ease-out, visibility 0s;
-    transition-delay: calc(var(--n) * 30ms), calc(var(--n) * 30ms), 0s;
+    transition: transform 260ms cubic-bezier(0.2, 0.9, 0.3, 1), opacity 80ms ease-out;
+    @apply pointer-events-auto opacity-100;
+  }
+  .abierto .menu-bola {
+    @apply w-11;
+  }
+  .abierto .menu-seccion {
+    transform: none;
+    transition: transform 280ms cubic-bezier(0.2, 1.3, 0.4, 1), opacity 140ms ease-out, visibility 0s;
+    transition-delay: calc(40ms + var(--n) * 22ms), calc(40ms + var(--n) * 22ms), 0s;
     @apply pointer-events-auto visible opacity-100;
   }
-  .zurdo .menu-bola {
-    @apply left-0 right-auto rounded-l-none rounded-r-full pl-0 pr-1;
+  .zurdo {
+    --lado: -1;
   }
-  .zurdo .separador {
-    transform-origin: left center;
-    @apply left-0 right-auto rounded-l-none rounded-r-[20px];
+  .zurdo .menu-disco {
+    right: auto;
+    left: calc(-265 * var(--u));
+  }
+  .zurdo .menu-bola {
+    @apply left-0 right-auto rounded-l-none rounded-r-full;
+  }
+  .zurdo .menu-seccion {
+    right: auto;
+    left: calc(var(--x) * var(--u) - var(--a) / 2);
   }
   @media (prefers-reduced-motion: reduce) {
     .menu *,
-    .abierto .separador {
+    .abierto .menu-disco,
+    .abierto .menu-seccion {
       transition: none;
     }
   }
