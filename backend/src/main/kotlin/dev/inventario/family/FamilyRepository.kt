@@ -3,6 +3,7 @@ package dev.inventario.family
 import dev.inventario.ApiError
 import dev.inventario.database.Appointments
 import dev.inventario.database.Babies
+import dev.inventario.database.Contractions
 import dev.inventario.database.InventoryMembers
 import dev.inventario.database.Inventories
 import dev.inventario.database.Invitations
@@ -151,6 +152,7 @@ class FamilyRepository(private val database: Database, private val clock: Clock)
         return !Items.selectAll().where { Items.inventoryId eq inventory }.empty() ||
             !LogRecords.selectAll().where { LogRecords.inventoryId eq inventory }.empty() ||
             !Appointments.selectAll().where { Appointments.inventoryId eq inventory }.empty() ||
+            !Contractions.selectAll().where { Contractions.inventoryId eq inventory }.empty() ||
             !Babies.selectAll().where { Babies.inventoryId eq inventory }.empty() ||
             sections.any { it[Sections.kind] == SectionKind.CUSTOM.name } ||
             !SectionEntries.selectAll().where {
