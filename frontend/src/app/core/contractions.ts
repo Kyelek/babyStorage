@@ -1,14 +1,11 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { SessionStore } from './session.store';
 
-export type Strength = 'MILD' | 'MEDIUM' | 'STRONG';
-
 export interface Contraction {
   /** Milisegundos. */
   start: number;
   /** null mientras dura. */
   end: number | null;
-  strength: Strength | null;
 }
 
 export interface Pregnancy {
@@ -18,8 +15,8 @@ export interface Pregnancy {
   weeks: number | null;
 }
 
-/** De menos a más: con `labour` toca llamar o ir, y con `urgent` llamar ya. */
-export type Level = 'none' | 'few' | 'stopped' | 'irregular' | 'rhythm' | 'labour' | 'urgent';
+/** De menos a más: con `close` ya vienen lo bastante seguidas, con `labour` llevan así una hora y con `urgent` hay que llamar ya. */
+export type Level = 'none' | 'few' | 'stopped' | 'irregular' | 'rhythm' | 'close' | 'labour' | 'urgent';
 
 export interface Assessment {
   level: Level;
@@ -62,6 +59,20 @@ export function averages(list: Contraction[]): { every: number | null; lasts: nu
   const between = gaps(recent);
   const lengths = recent.filter((c) => c.end).map((c) => c.end! - c.start);
   return { every: between.length ? mean(between) : null, lasts: lengths.length ? mean(lengths) : null };
+}
+
+/** Cuánto llevan viniendo sin un parón, en milisegundos. */
+export function lasting(list: Contraction[]): number {
+  const last = list.at(-1);
+  if (!last) return 0;
+  let first = list.length - 1;
+  while (first && list[first].start - list[first - 1].start <= EVERY_OTHER * FORGOTTEN) first--;
+  return last.start - list[first].start;
+}
+
+/** Los tramos de frecuencia que enseña la pantalla: 0, más de 10 min; 1, de 5 a 10; 2, cada 5 o menos. */
+export function zone(every: number): number {
+  return every <= EVERY_FIRST * MARGIN ? 2 : every <= EVERY_OTHER * MARGIN ? 1 : 0;
 }
 
 /** ¿Llevan una hora viniendo cada `every` o menos? */
@@ -111,27 +122,24 @@ export function assess(list: Contraction[], now: number, { first, weeks }: Pregn
     return { level: 'urgent', title: 'Llama ya al hospital', text: 'Has tenido 6 o más en 10 minutos. Son demasiado seguidas: hay que consultarlo enseguida.' };
   }
   if (quiet >= HOUR) {
-    return { level: 'stopped', title: 'Parece que han parado', text: 'Hace más de una hora de la última. Si vuelven, sigue contando. Si algo te preocupa, llama.' };
+    return { level: 'stopped', title: 'Parece que han parado', text: 'Hace más de una hora de la última. Si vuelven, sigue contando.' };
   }
 
   // Sin saber si es el primero, se avisa con la pauta que avisa antes
-  const every = first ? EVERY_FIRST : EVERY_OTHER;
-  if (sustained(list, every)) {
-    return {
-      level: 'labour', title: 'Puede que estés de parto',
-      text: `Llevan al menos una hora viniendo cada ${minutesText(averages(list).every!)}. Es el momento de llamar al hospital o de ir.`,
-    };
+  const limit = first ? EVERY_FIRST : EVERY_OTHER;
+  const every = averages(list).every;
+  if (sustained(list, limit)) {
+    return { level: 'labour', title: 'Puede que estés de parto', text: `Llevan una hora viniendo cada ${minutesText(every!)}. Llama al hospital o ve.` };
   }
-  if (list.length < 3 || recent.length < 3) {
-    return { level: 'few', title: 'Sigue contando', text: 'Con unas cuantas más se verá si llevan un ritmo. Si duelen mucho o tienes dudas, llama sin esperar.' };
+  if (recent.length < 3) {
+    return { level: 'few', title: 'Sigue contando', text: 'Con unas cuantas más se verá cada cuánto vienen.' };
   }
-  const goal = `Te avisaré si siguen una hora cada ${minutesText(every)} o menos.`;
+  if (every! <= limit * MARGIN) {
+    return { level: 'close', title: 'Puede estar empezando', text: `Ya vienen cada ${minutesText(every!)}. Si siguen así una hora, llama al hospital o ve.` };
+  }
   return regular(list)
-    ? { level: 'rhythm', title: 'Van cogiendo ritmo', text: `Vienen cada ${minutesText(averages(list).every!)}. ${goal} Si duelen mucho o vives lejos, llama antes.` }
-    : {
-        level: 'irregular', title: 'Sin un ritmo claro',
-        text: `Suele pasar con las de Braxton Hicks, las de ensayo, que muchas veces paran al descansar o cambiar de postura. ${goal} Si duelen mucho o dudas, llama.`,
-      };
+    ? { level: 'rhythm', title: 'Van cogiendo ritmo', text: `Aún están separadas. Lo que indica parto es que vengan cada ${minutesText(limit)} o menos durante una hora.` }
+    : { level: 'irregular', title: 'Sin un ritmo claro', text: 'Suele pasar con las de ensayo (Braxton Hicks). Prueba a descansar o a cambiar de postura: muchas veces paran.' };
 }
 
 interface Saved {
@@ -168,7 +176,7 @@ export class Contractions {
   }
 
   start(now = Date.now()): void {
-    if (!this.running()) this.setList([...this.list(), { start: now, end: null, strength: null }].slice(-MAX));
+    if (!this.running()) this.setList([...this.list(), { start: now, end: null }].slice(-MAX));
   }
 
   stop(now = Date.now()): void {

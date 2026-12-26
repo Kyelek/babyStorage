@@ -1,18 +1,17 @@
 import { Component, computed, DestroyRef, effect, inject, input, output } from '@angular/core';
 import { BabyStore } from '../core/baby.store';
-import { Hand } from '../core/hand';
 import { Submission } from '../core/submission';
 import { MenuState, SectionName, SECTIONS } from './section-menu';
 
 /**
- * Una hoja de la cartilla: el título, el centro para leer y las opciones abajo. Deja libre el borde
- * de la mano, donde está la bola del menú (`section-menu.ts`).
+ * Una hoja de la cartilla: el título, el centro para leer y las opciones abajo. Va centrada: el
+ * margen de los lados es lo que asoma la bola del menú (`section-menu.ts`), para que no tape nada.
  */
 @Component({
   selector: 'app-sheet',
   template: `
     <div class="mx-auto flex h-dvh max-w-[480px] overflow-hidden">
-      <div class="flex min-w-0 flex-1 flex-col" [class]="color() + (hand.left() ? ' pl-10 pr-3.5' : ' pl-3.5 pr-10')">
+      <div class="flex min-w-0 flex-1 flex-col px-[30px]" [class]="color()">
         <header class="shrink-0 px-0.5 pt-4">
           <h1 class="break-words font-titulo text-[26px] font-extrabold leading-tight text-[#8a4a58]">{{ heading() }}</h1>
           @if (sub()) { <p class="gris text-[15px]">{{ sub() }}</p> }
@@ -40,7 +39,6 @@ import { MenuState, SectionName, SECTIONS } from './section-menu';
   host: { class: 'block' },
 })
 export class Sheet {
-  protected readonly hand = inject(Hand);
   private readonly babies = inject(BabyStore);
   private readonly menu = inject(MenuState);
   readonly active = input.required<SectionName>();
