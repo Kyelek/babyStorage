@@ -2,6 +2,7 @@ package dev.inventario.family
 
 import dev.inventario.database.Appointments
 import dev.inventario.database.Babies
+import dev.inventario.database.Contractions
 import dev.inventario.database.Inventories
 import dev.inventario.database.Items
 import dev.inventario.database.LogRecords
@@ -24,6 +25,7 @@ fun mergeInventories(from: Long, to: Long) {
     Items.update({ Items.inventoryId eq from }) { it[inventoryId] = to }
     Appointments.update({ Appointments.inventoryId eq from }) { it[inventoryId] = to }
     mergeLog(from, to)
+    mergeContractions(from, to)
     mergeSections(from, to)
     if (Babies.selectAll().where { Babies.inventoryId eq to }.empty()) {
         Babies.update({ Babies.inventoryId eq from }) { it[inventoryId] = to }
@@ -37,6 +39,17 @@ private fun mergeLog(from: Long, to: Long) {
     // It is the same baby, who sleeps once at a time
     if (!LogRecords.selectAll().where { openSleep(to) }.empty()) LogRecords.deleteWhere { openSleep(from) }
     LogRecords.update({ LogRecords.inventoryId eq from }) { it[inventoryId] = to }
+}
+
+/** Two counts of the same labour would mix up every interval, so only one stays: the one of whoever invites, if any. */
+private fun mergeContractions(from: Long, to: Long) {
+    if (Contractions.selectAll().where { Contractions.inventoryId eq to }.empty()) {
+        Contractions.update({ Contractions.inventoryId eq from }) { it[inventoryId] = to }
+    }
+    val firstBirth = Inventories.selectAll().where { Inventories.id eq from }.single()[Inventories.firstBirth]
+    if (firstBirth != null) {
+        Inventories.update({ (Inventories.id eq to) and Inventories.firstBirth.isNull() }) { it[Inventories.firstBirth] = firstBirth }
+    }
 }
 
 private fun mergeSections(from: Long, to: Long) {

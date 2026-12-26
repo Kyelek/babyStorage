@@ -113,7 +113,7 @@ class LiveTest {
         assertEquals("ready", heard.next())
 
         share(ana, luis)
-        assertEquals(setOf("inventory", "log", "appointments", "baby", "family"), List(5) { heard.next() }.toSet())
+        assertEquals(setOf("inventory", "log", "appointments", "baby", "contractions", "family"), List(6) { heard.next() }.toSet())
 
         // Neither what Eva does, nor reading, nor what is rejected
         eva.post("/api/inventory/items", """{"name":"Ajeno"}""")
@@ -123,6 +123,8 @@ class LiveTest {
         assertEquals("log", heard.next())
         luis.post("/api/inventory/items", """{"name":"Cuna"}""")
         assertEquals("inventory", heard.next())
+        luis.send("DELETE", "/api/contractions")
+        assertEquals("contractions", heard.next())
 
         luis.post("/api/me/delete", """{"password":"contraseña-larga"}""")
         assertEquals("family", heard.next())
