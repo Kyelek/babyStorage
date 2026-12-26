@@ -47,6 +47,7 @@ object EmailSends : Table("email_sends") {
 object Inventories : Table("inventories") {
     val id = long("id").autoIncrement()
     val name = varchar("name", 60)
+    val firstBirth = bool("first_birth").nullable()
     override val primaryKey = PrimaryKey(id)
 }
 
@@ -138,4 +139,11 @@ object Appointments : Table("appointments") {
     val place = varchar("place", 120).nullable()
     val notes = varchar("notes", 500).nullable()
     override val primaryKey = PrimaryKey(id)
+}
+
+object Contractions : Table("contractions") {
+    val inventoryId = long("inventory_id")
+    val startedAt = timestampWithTimeZone("started_at")
+    val endedAt = timestampWithTimeZone("ended_at").nullable()
+    override val primaryKey = PrimaryKey(inventoryId, startedAt)
 }

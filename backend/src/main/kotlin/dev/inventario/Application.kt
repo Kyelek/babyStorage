@@ -11,6 +11,8 @@ import dev.inventario.baby.BabyRepository
 import dev.inventario.baby.babyRoutes
 import dev.inventario.config.AuthSettings
 import dev.inventario.config.DatabaseConfig
+import dev.inventario.contraction.ContractionRepository
+import dev.inventario.contraction.contractionRoutes
 import dev.inventario.database.createDataSource
 import dev.inventario.database.migrate
 import dev.inventario.email.BrevoEmailSender
@@ -94,6 +96,7 @@ fun Application.configureApi(
         familyRoutes(families, accounts, live)
         liveRoutes(live, accounts, publicUrl)
         logRoutes(LogRepository(database, clock), accounts, clock)
+        contractionRoutes(ContractionRepository(database), accounts, clock)
         appointmentRoutes(AppointmentRepository(database), accounts, clock)
     }
 }
